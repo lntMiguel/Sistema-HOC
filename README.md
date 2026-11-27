@@ -26,11 +26,11 @@ Dicas:
 | Plano | Desenvolvimento |
 |---|---|
 | **Tier 1: Gestão** | **R$ 2.000** |
-| **Tier 2: Loja Online** (inclui o Tier 1) | **R$ 3.300** |
+| **Tier 2: Loja Online** (inclui o Tier 1) | **R$ 3.000** |
 | **Tier 3: Loja Completa** (inclui o Tier 1 e o Tier 2) | **R$ 4.000** |
 
 **Os valores acima são apenas do desenvolvimento.** Ficam à parte:
 
-- **Hospedagem:** em média R$ 150
-- **Domínio:** em média R$ 40
+- **Hospedagem:** em média R$ 150/mês
+- **Domínio:** em média R$ 40/ano
 - **Suporte após a entrega final:** R$ 100/mês
