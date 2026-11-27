@@ -54,6 +54,15 @@
   .tier li .ico { color: var(--green); margin-top: 2px; }
   .tier li.new .ico { color: var(--rose); }
   .tier li small { display: block; color: var(--ink-3); font-size: 12px; }
+  .tier .price { margin: 4px 0 14px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .tier .price b { font-family: var(--font-num); font-weight: 900; font-size: 34px; color: var(--ink); line-height: 1; }
+  .tier .price span { font-size: 12px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+  .extras { margin-top: 18px; background: #fff; border: 1.5px dashed var(--rose); border-radius: 20px; padding: 18px 22px; }
+  .extras p { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+  .extras ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  @media (min-width: 720px) { .extras ul { grid-template-columns: repeat(3, 1fr); } }
+  .extras li { background: var(--blush-50); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: var(--ink-2); }
+  .extras li b { display: block; font-size: 17px; color: var(--ink); }
   .tier .new-tag { font-size: 10px; font-weight: 800; background: var(--rose-100); color: var(--rose-700); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
 
   .cmp { width: 100%; border-collapse: collapse; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); font-size: 14px; }
@@ -143,6 +152,14 @@
   <div class="container">
     <div class="s-head"><span class="kick" style="background:var(--rose-100)">Planos</span><h2>Três caminhos para a loja</h2><p>Cada plano inclui tudo do anterior. Dá para começar pelo Tier 1 e evoluir depois sem perder nada.</p></div>
     <div class="tiers" id="tiers"></div>
+    <div class="extras">
+      <p><strong>Os valores dos planos são apenas do desenvolvimento.</strong> Hospedagem, domínio e suporte são cobrados à parte:</p>
+      <ul>
+        <li>Hospedagem<b>em média R$ 150</b></li>
+        <li>Domínio<b>em média R$ 40</b></li>
+        <li>Suporte após a entrega final<b>R$ 100/mês</b></li>
+      </ul>
+    </div>
   </div>
 </section>
 
@@ -184,17 +201,17 @@
   document.getElementById('ic1').innerHTML = icon('chart');
   document.getElementById('ic2').innerHTML = icon('store');
   const T = [
-    { n: 'Tier 1', t: 'Gestão', d: 'Organiza o que já acontece no WhatsApp: estoque, vendas, cobranças e divulgação.', inc: '',
+    { n: 'Tier 1', t: 'Gestão', p: '2.000', d: 'Organiza o que já acontece no WhatsApp: estoque, vendas, cobranças e divulgação.', inc: '',
       f: [['Controle de estoque de produtos selados', 'tipo, coleção, idioma, custo, preço, estoque mínimo'], ['Cadastro de vendas manual', 'baixa no estoque automática'], ['Clientes com WhatsApp salvo', 'histórico e quanto cada um deve'], ['Cobrança e aviso de envio prontos', 'abre o WhatsApp com a mensagem'], ['Gerador de arte com a logo da loja', 'foto do produto + cores HOC, quadrado ou story'], ['Mensagem pronta do grupo', 'produtos disponíveis, quantidades e valores'],
         ['Pré-venda e lista de reservas', 'substitui a enquete: pagamento, limite e conversão em venda', 1], ['Pix copia e cola com valor', 'gerado no sistema, sem taxa', 1], ['Pagamento parcial nas vendas', 'controle do que falta receber', 1], ['Painel de lucro por produto', 'custo × venda, vendido no mês', 1], ['Importação da planilha atual', 'não perde nada do histórico', 1]] },
-    { n: 'Tier 2', t: 'Loja Online', d: 'Os clientes compram e reservam sozinhos pelo site, 24h por dia.', inc: 'Tudo do Tier 1, mais:', pop: true,
+    { n: 'Tier 2', t: 'Loja Online', p: '3.300', d: 'Os clientes compram e reservam sozinhos pelo site, 24h por dia.', inc: 'Tudo do Tier 1, mais:', pop: true,
       f: [['Loja online com a identidade da HOC', 'vitrine, catálogo com filtros e página do produto'], ['Conta do cliente', 'cadastro, meus pedidos, endereços'], ['Pix com QR Code e comprovante', 'a loja confirma no painel com um clique'], ['Frete por tabela fixa ou retirada', 'sem depender de integração'],
         ['Login com Google', '', 1], ['Avise-me quando chegar', 'lista de interessados por produto', 1], ['Pré-venda online com limite por CPF', 'reserva e pagamento direto pelo site', 1], ['Cupons de desconto', '', 1], ['E-mail automático de status do pedido', '', 1], ['Termos de uso e LGPD', 'baixar/excluir dados do cliente', 1]] },
-    { n: 'Tier 3', t: 'Loja Completa', d: 'Pagamento e frete automáticos: menos conferência manual, mais escala.', inc: 'Tudo do Tier 1 e 2, mais:',
+    { n: 'Tier 3', t: 'Loja Completa', p: '4.000', d: 'Pagamento e frete automáticos: menos conferência manual, mais escala.', inc: 'Tudo do Tier 1 e 2, mais:',
       f: [['Pagamento integrado (Mercado Pago ou Asaas)', 'Pix confirmado na hora + cartão em até 3x'], ['Frete integrado com Melhor Envio', 'cotação pelo CEP, PAC/SEDEX/Jadlog'], ['Etiqueta de envio em um clique', 'rastreio enviado ao cliente automaticamente'], ['Conciliação e estornos', 'o que entrou, taxas e devoluções', 1]] }
   ];
   document.getElementById('tiers').innerHTML = T.map((x) => `<div class="tier ${x.pop ? 'pop' : ''}">${x.pop ? '<span class="ribbon">Mais indicado para começar a vender online</span>' : ''}
-    <span class="num">${x.n}</span><h3>${x.t}</h3><p class="desc">${x.d}</p>${x.inc ? `<div class="inc">${x.inc}</div>` : ''}
+    <span class="num">${x.n}</span><h3>${x.t}</h3><div class="price"><b>R$ ${x.p}</b><span>desenvolvimento</span></div><p class="desc">${x.d}</p>${x.inc ? `<div class="inc">${x.inc}</div>` : ''}
     <ul>${x.f.map(([a, b]) => `<li>${icon('check')}<div>${a}${b ? `<small>${b}</small>` : ''}</div></li>`).join('')}</ul>
     <a class="btn ${x.pop ? 'btn-primary' : 'btn-outline'} btn-block" href="${x.n === 'Tier 1' ? 'admin/dashboard.html' : 'loja/index.html'}" onclick="HOC.setTier('${x.n.slice(-1)}')">Ver ${x.n} na demo</a></div>`).join('');
 
