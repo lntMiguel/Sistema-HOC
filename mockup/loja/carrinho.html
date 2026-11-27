@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrinho · House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+<link rel="stylesheet" href="../css/loja.css">
+</head>
+<body data-page="carrinho">
+<div class="container">
+  <div class="co">
+    <div>
+      <div class="steps" id="steps"></div>
+      <div class="card card-pad" id="stage"></div>
+    </div>
+    <aside class="card card-pad summary" id="sum"></aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="../js/core.js"></script>
+<script src="../js/loja.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  const $ = (id) => document.getElementById(id);
+  const t3 = () => H.getTier() === '3';
+  let step = 1;
+  const ck = { nome: '', email: '', whats: '', cpf: '', entrega: null, frete: 0, cupom: 0, pag: 'pix', endereco: {} };
+
+  function sumBox() {
+    const it = H.cart.items(); const sub = H.cart.subtotal(); const desc = sub * ck.cupom; const frete = ck.frete;
+    $('sum').innerHTML = `<h3>Resumo</h3>
+      ${it.map((i) => `<div class="flex small" style="padding:6px 0">${H.productImg(i.p, 'thumb')}<span class="grow">${i.qtd}x ${esc(i.p.nome)}</span><strong>${money(i.p.preco * i.qtd)}</strong></div>`).join('')}
+      <hr class="divider">
+      <div class="sum-row"><span>Subtotal</span><span>${money(sub)}</span></div>
+      ${ck.cupom ? `<div class="sum-row" style="color:var(--green)"><span>Cupom HOC10</span><span>− ${money(desc)}</span></div>` : ''}
+      <div class="sum-row"><span>Frete</span><span>${ck.entrega ? (frete ? money(frete) : '<strong style="color:var(--green)">Grátis</strong>') : 'calcular'}</span></div>
+      <div class="sum-row total"><span>Total</span><span class="price">${money(sub - desc + (ck.entrega ? frete : 0))}</span></div>
+      ${step <= 2 ? `<div class="flex mt"><input class="input" id="cup" placeholder="Cupom de desconto" style="border-radius:999px"><button class="btn btn-outline btn-sm" id="apCup">Aplicar</button></div><p class="tiny muted mt mb-0">Use <strong>HOC10</strong> para testar.</p>` : ''}`;
+    const ap = $('apCup'); if (ap) ap.onclick = () => { if ($('cup').value.trim().toUpperCase() === 'HOC10') { ck.cupom = .1; H.toast('Cupom aplicado: 10% off'); sumBox(); } else H.toast('Cupom inválido'); };
+    return sub - desc + (ck.entrega ? frete : 0);
+  }
+
+  function stepsBar() {
+    const n = ['Carrinho', 'Entrega', 'Pagamento', 'Pronto'];
+    $('steps').innerHTML = n.map((t, i) => `${i ? '<i></i>' : ''}<span class="${i + 1 === step ? 'on' : i + 1 < step ? 'ok' : ''}"><b>${i + 1 < step ? '✓' : i + 1}</b>${t}</span>`).join('');
+  }
+
+  function render() {
+    stepsBar();
+    const it = H.cart.items();
+    if (!it.length && step < 4) {
+      $('stage').innerHTML = `<div class="center" style="padding:40px 10px"><div style="font-size:52px">🛒</div><h2>Seu carrinho está vazio</h2><p class="muted">Que tal dar uma olhada nas novidades?</p><a class="btn btn-primary" href="catalogo.html">Ver produtos</a></div>`;
+      $('sum').classList.add('hidden'); return;
+    }
+    $('sum').classList.remove('hidden');
+    if (step === 1) {
+      $('stage').innerHTML = `<h2>Seu carrinho</h2>${it.map((i) => `<div class="cart-line"><div class="media">${H.productImg(i.p)}</div>
+        <div><div class="bold">${esc(i.p.nome)}</div><div class="small muted">${money(i.p.preco)} cada</div>
+          <div class="qty mt" style="transform:scale(.9);transform-origin:left"><button data-dec="${i.pid}">−</button><input value="${i.qtd}" readonly><button data-inc="${i.pid}">+</button></div></div>
+        <div style="text-align:right"><div class="price">${money(i.p.preco * i.qtd)}</div><button class="btn btn-ghost btn-sm" data-rm="${i.pid}">Remover</button></div></div>`).join('')}
+        <div class="flex between mt wrap"><a href="catalogo.html" class="btn btn-ghost">← Continuar comprando</a><button class="btn btn-primary btn-lg" id="next">Continuar</button></div>`;
+    }
+    if (step === 2) {
+      $('stage').innerHTML = `<h2>Identificação</h2>
+        <button class="google-btn" id="gg"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-4z"/></svg>Continuar com Google</button>
+        <div class="or">ou preencha</div>
+        <div class="row"><div class="field"><label>Nome completo</label><input class="input" id="nome" value="${esc(ck.nome)}"></div><div class="field"><label>E-mail</label><input class="input" id="email" type="email" value="${esc(ck.email)}"></div></div>
+        <div class="row"><div class="field"><label>WhatsApp</label><input class="input" id="whats" placeholder="(11) 99999-9999" value="${esc(ck.whats)}"></div><div class="field"><label>CPF</label><input class="input" id="cpf" placeholder="000.000.000-00" value="${esc(ck.cpf)}"></div></div>
+        <h2 class="mt">Entrega</h2>
+        <div id="ents"></div>
+        <div id="addr" class="hidden"><div class="row-3"><div class="field"><label>CEP</label><input class="input" id="cep" placeholder="00000-000" maxlength="9"></div><div class="field" style="grid-column:span 2"><label>Rua</label><input class="input" id="rua"></div></div>
+          <div class="row-3"><div class="field"><label>Número</label><input class="input" id="num"></div><div class="field"><label>Bairro</label><input class="input" id="bairro"></div><div class="field"><label>Cidade/UF</label><input class="input" id="cid"></div></div></div>
+        <div id="shipOpts"></div>
+        <div class="flex between mt wrap"><button class="btn btn-ghost" id="back">← Voltar</button><button class="btn btn-primary btn-lg" id="next">Ir para pagamento</button></div>`;
+      const ents = t3() ? [['Retirada na loja', 0, 'Grátis · local e horário a combinar'], ['Envio pelos Correios / transportadora', null, 'Cotação automática pelo CEP (Melhor Envio)']]
+        : [['Retirada na loja', 0, 'Grátis · local e horário a combinar'], ['Envio · tabela Sudeste', 25, 'R$ 25,00 · 5 a 8 dias úteis'], ['Envio · tabela Sul/Centro-Oeste', 35, 'R$ 35,00 · 6 a 10 dias úteis'], ['Envio · tabela Norte/Nordeste', 48, 'R$ 48,00 · 8 a 14 dias úteis']];
+      $('ents').innerHTML = ents.map(([n, v, d], i) => `<label class="opt ${ck.entrega === n ? 'sel' : ''}"><input type="radio" name="ent" value="${i}" ${ck.entrega === n ? 'checked' : ''}><div class="grow"><strong>${n}</strong><span>${d}</span></div></label>`).join('');
+      $('ents').onchange = (e) => { const [n, v] = ents[+e.target.value]; document.querySelectorAll('#ents .opt').forEach((o) => o.classList.toggle('sel', o.contains(e.target)));
+        $('addr').classList.toggle('hidden', n === 'Retirada na loja'); $('shipOpts').innerHTML = '';
+        if (v === null) { ck.entrega = null; ck.frete = 0; $('shipOpts').innerHTML = '<p class="small muted">Digite o CEP para ver as opções.</p>'; } else { ck.entrega = n; ck.frete = v; } sumBox(); };
+      $('cep').oninput = (e) => { const c = e.target.value.replace(/\D/g, ''); if (c.length === 8) {
+          $('rua').value = 'Rua das Flores'; $('bairro').value = 'Vila Mariana'; $('cid').value = 'São Paulo/SP'; H.toast('Endereço preenchido pelo CEP');
+          if (t3()) { const f = (+c[0] + 3) * 3.1; const opts = [['PAC', 18 + f, '6 a 9 dias úteis'], ['SEDEX', 29 + f * 1.4, '2 a 4 dias úteis'], ['Jadlog .Package', 21 + f * 1.1, '4 a 6 dias úteis']];
+            $('shipOpts').innerHTML = '<div class="small bold mb">Opções de frete (Melhor Envio)</div>' + opts.map(([n, v, d], i) => `<label class="opt"><input type="radio" name="sh" value="${i}"><div class="grow"><strong>${n}</strong><span>${d}</span></div><strong>${money(v)}</strong></label>`).join('');
+            $('shipOpts').onchange = (ev) => { const [n, v] = opts[+ev.target.value]; ck.entrega = n; ck.frete = +v.toFixed(2); document.querySelectorAll('#shipOpts .opt').forEach((o) => o.classList.toggle('sel', o.contains(ev.target))); sumBox(); }; } } };
+      $('gg').onclick = () => { $('nome').value = 'Thiago Ferreira'; $('email').value = 'thiago@exemplo.com'; H.toast('Dados preenchidos pela conta Google'); };
+      $('back').onclick = () => { step = 1; render(); };
+    }
+    if (step === 3) {
+      const total = sumBox();
+      if (!t3()) {
+        const code = H.pix(total, 'HOC' + Date.now().toString().slice(-6));
+        $('stage').innerHTML = `<h2>Pagamento via Pix</h2>
+          <p class="muted">Escaneie o QR Code ou use o Pix copia e cola. Depois, envie o comprovante abaixo: a loja confirma e você recebe um e-mail.</p>
+          <div class="qr" id="qr"></div>
+          <div class="center price mt" style="font-size:28px">${money(total)}</div>
+          <div class="field mt"><label>Pix copia e cola</label><div class="flex"><input class="input" readonly value="${code}" style="font-size:12px"><button class="btn btn-soft" id="cp">${icon('copy')}Copiar</button></div></div>
+          <label class="dropzone" style="display:block" id="dz">${icon('upload')} Enviar comprovante (foto ou PDF)<input type="file" accept="image/*,.pdf" id="comp" hidden></label>
+          <div class="flex between mt wrap"><button class="btn btn-ghost" id="back">← Voltar</button><button class="btn btn-primary btn-lg" id="next" disabled>Finalizar pedido</button></div>`;
+        try { new QRCode($('qr'), { text: code, width: 200, height: 200, colorDark: '#3a2a2f' }); } catch (e) { $('qr').innerHTML = '<span class="small muted center">QR Code</span>'; }
+        $('cp').onclick = () => H.copy(code, 'Pix copiado');
+        $('comp').onchange = () => { $('dz').innerHTML = icon('check') + ' Comprovante anexado'; $('dz').style.borderColor = 'var(--green)'; $('next').disabled = false; };
+      } else {
+        $('stage').innerHTML = `<h2>Pagamento</h2>
+          <label class="opt sel"><input type="radio" name="pg" value="pix" checked><div class="grow"><strong>Pix</strong><span>Aprovação na hora, confirmada automaticamente</span></div>${icon('pix')}</label>
+          <label class="opt"><input type="radio" name="pg" value="card"><div class="grow"><strong>Cartão de crédito</strong><span>Parcelado</span></div>${icon('card')}</label>
+          <div id="pgBox" class="mt"></div>
+          <p class="tiny muted">Pagamento processado com segurança pelo gateway (Mercado Pago / Asaas). A loja não vê os dados do cartão.</p>
+          <div class="flex between mt wrap"><button class="btn btn-ghost" id="back">← Voltar</button><button class="btn btn-primary btn-lg" id="next">Pagar ${money(total)}</button></div>`;
+        const box = () => { const v = document.querySelector('[name=pg]:checked').value; ck.pag = v;
+          $('pgBox').innerHTML = v === 'pix' ? `<div class="demo-note">${icon('pix')}<span>Ao clicar em pagar, geramos o QR Code. Assim que o banco confirmar, o pedido é aprovado sozinho, sem precisar de comprovante.</span></div>`
+            : `<div class="field"><label>Número do cartão</label><input class="input" placeholder="0000 0000 0000 0000"></div><div class="row-3"><div class="field"><label>Validade</label><input class="input" placeholder="MM/AA"></div><div class="field"><label>CVV</label><input class="input" placeholder="123"></div><div class="field"><label>Parcelas</label><select class="select"><option>1x ${money(total)}</option><option>2x ${money(total / 2)}</option><option>3x ${money(total / 3)}</option></select></div></div>`; };
+        document.querySelectorAll('[name=pg]').forEach((r) => r.onchange = () => { document.querySelectorAll('.opt').forEach((o) => o.classList.toggle('sel', o.contains(r) && r.checked)); box(); });
+        box();
+      }
+      $('back').onclick = () => { step = 2; render(); };
+    }
+    if (step === 4) {
+      $('stage').innerHTML = `<div class="center" style="padding:20px 0"><div style="width:76px;height:76px;border-radius:50%;background:var(--green-100);color:var(--green);display:grid;place-items:center;margin:0 auto 14px">${icon('check', 'ico" style="width:38px;height:38px')}</div>
+        <h2>Pedido ${ck.id} recebido! 🎉</h2>
+        <p class="muted">${t3() ? 'Pagamento aprovado. Você vai receber o código de rastreio por e-mail assim que o pedido for postado.' : 'Recebemos seu comprovante. Assim que a loja confirmar o Pix, você recebe um e-mail e o pedido entra em separação.'}</p>
+        <div class="flex wrap" style="justify-content:center"><a class="btn btn-primary" href="conta.html">Acompanhar pedido</a><a class="btn btn-outline" href="../admin/pedidos.html">Ver no painel da loja →</a></div></div>`;
+      $('sum').classList.add('hidden');
+    }
+    const nx = $('next'); if (nx) nx.onclick = next;
+    if (step < 4) sumBox();
+  }
+
+  function next() {
+    if (step === 2) {
+      ['nome', 'email', 'whats', 'cpf'].forEach((k) => ck[k] = $(k).value.trim());
+      if (!ck.nome || !ck.email) return H.toast('Preencha nome e e-mail');
+      if (!ck.entrega) return H.toast('Escolha a forma de entrega');
+    }
+    if (step === 3) {
+      const total = sumBox();
+      ck.id = 'HOC-' + (2312 + s.pedidos.length - 4);
+      s.pedidos.unshift({ id: ck.id, nome: ck.nome, email: ck.email, whats: '55' + ck.whats.replace(/\D/g, ''), itens: H.cart.items().map((i) => ({ pid: i.pid, qtd: i.qtd, preco: i.p.preco })), frete: +(total - H.cart.subtotal() * (1 - ck.cupom)).toFixed(2), entrega: ck.entrega, data: new Date().toISOString(), status: t3() ? 'pago' : 'comprovante', pagamento: t3() ? (ck.pag === 'card' ? 'cartao' : 'pix-auto') : 'pix-manual' });
+      H.save(); H.cart.set([]);
+      if (t3()) { H.toast('Processando pagamento…'); step = 4; setTimeout(render, 900); window.scrollTo(0, 0); return; }
+    }
+    step++; render(); window.scrollTo(0, 0);
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const c = H.cart.get();
+    if (b.dataset.inc) { const i = c.find((x) => x.pid === +b.dataset.inc); const p = H.produto(i.pid); if (i.qtd < p.estoque) i.qtd++; else H.toast('Limite do estoque'); H.cart.set(c); render(); }
+    if (b.dataset.dec) { const i = c.find((x) => x.pid === +b.dataset.dec); i.qtd = Math.max(1, i.qtd - 1); H.cart.set(c); render(); }
+    if (b.dataset.rm) { H.cart.set(c.filter((x) => x.pid !== +b.dataset.rm)); render(); }
+  });
+  document.addEventListener('tierchange', () => { if (step >= 2 && step < 4) { ck.entrega = null; ck.frete = 0; step = 2; } render(); });
+  render();
+})();
+</script>
+</body>
+</html>

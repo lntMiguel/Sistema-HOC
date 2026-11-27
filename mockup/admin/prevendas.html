@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pré-vendas · Painel House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-page="prevendas">
+<main class="a-main">
+  <div class="page-head">
+    <div><h1>Pré-vendas e reservas</h1><p>Substitui a enquete do grupo: cada lançamento vira uma lista com quem reservou, quantidade e pagamento.</p></div>
+    <div class="actions"><button class="btn btn-primary" id="btnNova"></button></div>
+  </div>
+  <div class="demo-note" id="note"></div>
+  <div class="pv-grid" id="grid"></div>
+</main>
+
+<script src="../js/core.js"></script>
+<script src="../js/admin.js"></script>
+<script src="../js/admin-actions.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  document.getElementById('btnNova').innerHTML = icon('plus') + 'Nova pré-venda';
+  document.getElementById('note').innerHTML = icon('bell') + `<div><strong>Como funciona:</strong> crie a pré-venda, copie a mensagem pro grupo e vá anotando as reservas (ou importe a lista da enquete). O cliente paga o valor inteiro na reserva. Quando o produto chegar, um clique transforma todas as reservas em vendas, já com o que foi pago. <span data-min-tier="2">No <strong>Tier 2</strong> os clientes também reservam sozinhos pela loja online.</span></div>`;
+
+  const reservados = (p) => p.reservas.reduce((t, r) => t + r.qtd, 0);
+  const stBadge = (p) => p.status === 'chegou' ? '<span class="badge badge-green">Produto chegou</span>' : p.status === 'encerrada' ? '<span class="badge badge-gray">Encerrada</span>' : '<span class="badge badge-rose">Aberta</span>';
+
+  function render() {
+    document.getElementById('grid').innerHTML = s.prevendas.map((p) => {
+      const r = reservados(p); const recebido = p.reservas.filter((x) => x.pago).reduce((t, x) => t + x.qtd * p.preco, 0);
+      return `<div class="panel pv-card">
+        <div class="flex between" style="align-items:flex-start"><div><h3 style="font-size:19px;margin-bottom:4px">${esc(p.titulo)}</h3>
+          <div class="small muted">${esc(p.tipo)} · ${money(p.preco)} · máx. ${p.limite}/pessoa</div></div>${stBadge(p)}</div>
+        <div class="pv-progress"><i style="width:${Math.min(100, r / p.vagas * 100)}%"></i></div>
+        <div class="flex between tiny muted"><span><strong style="color:var(--ink)">${r}</strong> de ${p.vagas} unidades reservadas</span><span>Previsão: ${H.dateLong(p.previsao)}</span></div>
+        <div class="flex between wrap small mt"><span>Recebido: <strong>${money(recebido)}</strong> de ${money(r * p.preco)}</span><span data-min-tier="2" class="badge badge-blue">${icon('store')} visível na loja</span></div>
+        <hr class="divider" style="margin:12px 0 4px">
+        ${p.reservas.map((x, i) => { const c = H.cliente(x.clienteId); return `<div class="list-item" style="padding:9px 0">
+          <div class="av" style="width:34px;height:34px;font-size:12px">${i + 1}</div>
+          <div class="grow"><div class="bold small">${esc(c.nome)}</div><div class="tiny muted">${x.qtd} un. · ${H.phone(c.whats)}</div></div>
+          ${x.pago ? '<span class="badge badge-green">Pago</span>' : p.status === 'encerrada' ? '<span class="badge badge-red">A receber</span>' : `<a class="btn btn-wa btn-icon" title="Cobrar no WhatsApp" aria-label="Cobrar no WhatsApp" target="_blank" rel="noopener" href="${H.wa(c.whats, msgCobrar(p, x, c))}">${icon('wa')}</a><button class="btn btn-soft btn-sm" data-pago="${p.id}:${i}">Marcar pago</button>`}
+          <button class="btn btn-ghost btn-icon" title="Remover" data-rm="${p.id}:${i}">${icon('x')}</button></div>`; }).join('') || '<p class="small muted">Ninguém reservou ainda.</p>'}
+        <div class="flex wrap mt" style="gap:8px">
+          ${p.status === 'aberta' ? `<button class="btn btn-outline btn-sm" data-add="${p.id}">${icon('plus')}Reserva</button>
+          <button class="btn btn-wa btn-sm" data-msg="${p.id}">${icon('wa')}Mensagem do grupo</button>
+          <button class="btn btn-primary btn-sm" data-chegou="${p.id}">${icon('truck')}Produto chegou</button>` : ''}
+          ${p.status === 'chegou' ? `<button class="btn btn-primary btn-sm" data-vender="${p.id}">${icon('check')}Gerar vendas</button>
+          <button class="btn btn-wa btn-sm" data-avisar="${p.id}">${icon('wa')}Avisar todos</button>` : ''}
+        </div></div>`;
+    }).join('');
+  }
+
+  function msgCobrar(p, x, c) {
+    const total = p.preco * x.qtd;
+    return `Oi, ${c.nome.split(' ')[0]}! 😊 Sua reserva na House of Cards:\n\n*${p.titulo}* (${x.qtd}x)\nTotal: *${money(total)}*\n\nPix copia e cola (valor já preenchido):\n${H.pix(total, 'PV' + p.id)}\n\nAssim que pagar, me manda o comprovante para garantir a sua 💗`;
+  }
+
+  function msgGrupo(p) {
+    const lista = p.reservas.map((x, i) => `${i + 1}. ${H.cliente(x.clienteId).nome.split(' ')[0]} — ${x.qtd}x`).join('\n');
+    const vagas = p.vagas - reservados(p);
+    return `🔥 *PRÉ-VENDA ABERTA* 🔥\n🏠 House of Cards\n\n*${p.titulo}*\n💰 ${money(p.preco)}\n📌 Reserva garantida com o pagamento do valor integral\n📅 Previsão de chegada: ${H.dateLong(p.previsao)}\n👤 Máximo ${p.limite} por pessoa\n\n📋 *Lista atual:*\n${lista || '(seja o primeiro!)'}\n\n⏳ Restam *${vagas}* unidades\nPara reservar, chama no privado! 💗`;
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    const ds = t.dataset;
+    if (ds.pago) { const [pid, i] = ds.pago.split(':'); s.prevendas.find((p) => p.id === +pid).reservas[i].pago = true; H.save(); render(); H.toast('Pagamento registrado'); }
+    if (ds.rm) { const [pid, i] = ds.rm.split(':'); s.prevendas.find((p) => p.id === +pid).reservas.splice(i, 1); H.save(); render(); }
+    if (ds.msg) { const p = s.prevendas.find((x) => x.id === +ds.msg); const txt = msgGrupo(p);
+      H.modal({ title: 'Mensagem para o grupo', body: `<div class="wa-preview" style="min-height:0"><div class="wa-bubble">${esc(txt)}<span class="t">agora ✓✓</span></div></div>`,
+        foot: `<button class="btn btn-ghost" id="cp">${icon('copy')}Copiar</button><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">${icon('wa')}Compartilhar</a>`,
+        onOpen: (m) => { m.querySelector('#cp').onclick = () => H.copy(txt, 'Mensagem copiada — cole no grupo'); } }); }
+    if (ds.add) { const p = s.prevendas.find((x) => x.id === +ds.add);
+      H.modal({ title: 'Adicionar reserva', body: `<div class="field"><label>Cliente</label><select class="select" id="c">${s.clientes.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select></div>
+        <div class="row"><div class="field"><label>Quantidade (máx. ${p.limite})</label><input class="input" id="q" type="number" min="1" max="${p.limite}" value="1"></div>
+        <div class="field"><label>Pagamento</label><select class="select" id="sp"><option value="0">Ainda não pagou</option><option value="1">Já pagou</option></select></div></div>`,
+        foot: `<button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" id="ok">Adicionar</button>`,
+        onOpen: (m, close) => { m.querySelector('#ok').onclick = () => { const q = Math.min(p.limite, +m.querySelector('#q').value || 1);
+          if (reservados(p) + q > p.vagas) return H.toast('Não há unidades suficientes'); p.reservas.push({ clienteId: +m.querySelector('#c').value, qtd: q, pago: m.querySelector('#sp').value === '1' }); H.save(); close(); render(); H.toast('Reserva adicionada'); }; } }); }
+    if (ds.chegou) { const p = s.prevendas.find((x) => x.id === +ds.chegou); p.status = 'chegou'; H.save(); render(); H.toast('Marcado como chegou! Agora gere as vendas.'); }
+    if (ds.vender) { const p = s.prevendas.find((x) => x.id === +ds.vender);
+      let prod = p.produtoId && H.produto(p.produtoId);
+      if (!prod) { prod = { id: s.seq.produto++, nome: p.titulo, tipo: p.tipo, colecao: H.COLECOES[1], idioma: 'PT', custo: +(p.preco * 0.7).toFixed(2), preco: p.preco, estoque: reservados(p), minimo: 1, img: '', destaque: true, descricao: '' }; s.produtos.unshift(prod); }
+      else prod.estoque += reservados(p);
+      p.reservas.forEach((x) => { s.vendas.unshift({ id: s.seq.venda++, clienteId: x.clienteId, itens: [{ pid: prod.id, qtd: x.qtd, preco: p.preco }], data: new Date().toISOString(), pago: x.pago ? p.preco * x.qtd : 0, envio: 'separar', rastreio: '', canal: 'enquete' }); prod.estoque -= x.qtd; });
+      p.status = 'encerrada'; H.save(); render();
+      const falta = p.reservas.some((x) => !x.pago); H.toast(`${p.reservas.length} vendas criadas${falta ? '. Confira quem ainda não pagou' : ', todas já pagas'}`); setTimeout(() => location.href = `vendas.html?f=${falta ? 'receber' : 'separar'}`, 1200); }
+    if (ds.avisar) { const p = s.prevendas.find((x) => x.id === +ds.avisar);
+      H.modal({ title: 'Avisar quem reservou', body: `<p class="small muted">Um toque em cada nome abre o WhatsApp com a mensagem pronta. Para quem ainda não pagou, ela já vai com o Pix.</p>` + p.reservas.map((x) => { const c = H.cliente(x.clienteId); const falta = x.pago ? 0 : p.preco * x.qtd;
+        const txt = `Oi, ${c.nome.split(' ')[0]}! 🎉 Chegou a sua reserva da *${p.titulo}* (${x.qtd}x)!${falta ? `\n\nValor: *${money(falta)}*\nPix copia e cola:\n${H.pix(falta, 'PV' + p.id)}` : '\n\nSeu pagamento já está confirmado ✅'}\n\nMe avisa se prefere envio ou retirada 💗`;
+        return `<div class="list-item"><div class="av">${H.initials(c.nome)}</div><div class="grow"><div class="bold">${esc(c.nome)}</div><div class="small muted">${falta ? `falta pagar ${money(falta)}` : 'já pagou'}</div></div><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${H.wa(c.whats, txt)}">${icon('wa')}Enviar</a></div>`; }).join('') }); }
+  });
+
+  document.getElementById('btnNova').onclick = () => H.modal({
+    title: 'Nova pré-venda',
+    body: `<div class="field"><label>Produto</label><input class="input" id="t" placeholder="Ex.: ETB Mega Evolução — Heróis Excelsos"></div>
+      <div class="row"><div class="field"><label>Tipo</label><select class="select" id="tp">${H.TIPOS.map((t) => `<option>${t}</option>`).join('')}</select></div>
+      <div class="field"><label>Previsão de chegada</label><input class="input" type="date" id="dt"></div></div>
+      <div class="row"><div class="field"><label>Preço (R$)</label><input class="input" type="number" id="pr" step="0.01"></div>
+      <div class="field"><label>Unidades</label><input class="input" type="number" id="vg" value="10"></div></div>
+      <div class="field"><label>Limite por pessoa</label><input class="input" type="number" id="lm" value="2"></div>`,
+    foot: `<button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" id="ok">${icon('check')}Criar</button>`,
+    onOpen: (m, close) => { const d = new Date(); d.setDate(d.getDate() + 21); m.querySelector('#dt').value = d.toISOString().slice(0, 10);
+      m.querySelector('#ok').onclick = () => { const v = (id) => m.querySelector('#' + id).value; if (!v('t')) return H.toast('Informe o produto');
+        s.prevendas.unshift({ id: s.seq.prevenda++, titulo: v('t'), tipo: v('tp'), preco: +v('pr') || 0, vagas: +v('vg') || 1, limite: +v('lm') || 1, previsao: v('dt'), status: 'aberta', reservas: [] });
+        H.save(); close(); render(); H.toast('Pré-venda criada. Copie a mensagem pro grupo!'); }; }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

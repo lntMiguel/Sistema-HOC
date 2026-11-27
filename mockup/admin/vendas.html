@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendas · Painel House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-page="vendas">
+<main class="a-main">
+  <div class="page-head">
+    <div><h1>Vendas</h1><p>Vendas do WhatsApp, das enquetes e presenciais, com o contato do cliente sempre à mão.</p></div>
+    <div class="actions"><button class="btn btn-primary" id="btnNova"></button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="toolbar">
+    <div class="search"><span id="icS"></span><input class="input" id="q" placeholder="Buscar cliente ou nº do pedido…"></div>
+  </div>
+  <div class="chips mb" id="chips"></div>
+  <div class="panel" style="overflow:hidden">
+    <table class="tbl">
+      <thead><tr><th>Pedido</th><th>Itens</th><th>Total</th><th>Pagamento</th><th>Envio</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p class="center muted hidden" id="empty" style="padding:30px">Nenhuma venda nesse filtro.</p>
+  </div>
+</main>
+
+<script src="../js/core.js"></script>
+<script src="../js/admin.js"></script>
+<script src="../js/admin-actions.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  document.getElementById('btnNova').innerHTML = icon('plus') + 'Nova venda';
+  document.getElementById('icS').outerHTML = icon('search');
+  const filtros = { todas: 'Todas', receber: 'A receber', separar: 'Para separar', enviado: 'Enviadas', entregue: 'Concluídas' };
+  let f = new URLSearchParams(location.search).get('f') || 'todas';
+  const canal = { whatsapp: '💬 Privado', enquete: '📊 Enquete', presencial: '🤝 Presencial' };
+
+  function render() {
+    document.getElementById('chips').innerHTML = Object.entries(filtros).map(([k, t]) => `<button class="chip ${k === f ? 'active' : ''}" data-f="${k}">${t}</button>`).join('');
+    const q = document.getElementById('q').value.toLowerCase();
+    const list = s.vendas.filter((v) => {
+      const c = H.cliente(v.clienteId);
+      if (q && !(c.nome.toLowerCase().includes(q) || String(v.id).includes(q))) return false;
+      if (f === 'receber') return H.statusPg(v) !== 'pago';
+      if (f === 'separar') return v.envio === 'separar';
+      if (f === 'enviado') return v.envio === 'enviado';
+      if (f === 'entregue') return v.envio === 'entregue' || v.envio === 'retirada';
+      return true;
+    });
+    const tot = s.vendas.reduce((t, v) => t + H.totalItens(v.itens), 0);
+    const rec = s.vendas.reduce((t, v) => t + Math.max(0, H.totalItens(v.itens) - v.pago), 0);
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi"><div class="lbl">${icon('cart')}Vendas</div><div class="val">${s.vendas.length}</div><div class="sub">${money(tot)} no total</div></div>
+      <div class="kpi"><div class="lbl">${icon('alert')}A receber</div><div class="val" style="color:var(--red)">${money(rec)}</div><div class="sub">${s.vendas.filter((v) => H.statusPg(v) !== 'pago').length} pedidos</div></div>
+      <div class="kpi"><div class="lbl">${icon('box')}Para separar</div><div class="val">${s.vendas.filter((v) => v.envio === 'separar').length}</div><div class="sub">aguardando envio</div></div>
+      <div class="kpi"><div class="lbl">${icon('chart')}Ticket médio</div><div class="val">${money(tot / Math.max(1, s.vendas.length))}</div><div class="sub">por venda</div></div>`;
+    document.getElementById('tbody').innerHTML = list.map((v) => {
+      const c = H.cliente(v.clienteId); const t = H.totalItens(v.itens); const st = H.statusPg(v);
+      return `<tr>
+        <td class="main"><div class="flex"><div class="av">${H.initials(c.nome)}</div><div class="grow"><div class="bold">${esc(c.nome)}</div><div class="tiny muted">#${v.id} · ${H.date(v.data)} · ${canal[v.canal] || ''}</div>
+          <a class="tiny bold" style="color:#1a9f53" target="_blank" rel="noopener" href="${H.wa(c.whats, '')}">${H.phone(c.whats)}</a></div></div></td>
+        <td data-label="Itens" class="small">${v.itens.map((i) => `${i.qtd}x ${esc(H.produto(i.pid)?.nome || '—')}`).join('<br>')}</td>
+        <td data-label="Total"><span class="price">${money(t)}</span>${st === 'parcial' ? `<div class="tiny muted">falta ${money(t - v.pago)}</div>` : ''}</td>
+        <td data-label="Pagamento">${H.badgePg(v)}</td>
+        <td data-label="Envio">${H.badgeEnvio(v.envio)}${v.rastreio ? `<div class="tiny muted">${esc(v.rastreio)}</div>` : ''}</td>
+        <td><div class="acts">
+          ${st !== 'pago' ? `<button class="btn btn-wa btn-sm" data-cobrar="${v.id}">${icon('wa')}Cobrar</button><button class="btn btn-soft btn-sm" data-pago="${v.id}">${icon('check')}Pago</button>` : ''}
+          <button class="btn btn-outline btn-sm" data-envio="${v.id}">${icon('truck')}Envio</button>
+        </div></td></tr>`;
+    }).join('');
+    document.getElementById('empty').classList.toggle('hidden', list.length > 0);
+  }
+  const venda = (id) => s.vendas.find((v) => v.id === +id);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.f) { f = b.dataset.f; render(); }
+    if (b.dataset.cobrar) H.cobrar(venda(b.dataset.cobrar));
+    if (b.dataset.envio) H.avisarEnvio(venda(b.dataset.envio), render);
+    if (b.dataset.pago) { const v = venda(b.dataset.pago); v.pago = H.totalItens(v.itens); H.save(); render(); H.toast(`Pedido #${v.id} marcado como pago`); }
+  });
+  document.getElementById('q').oninput = render;
+  document.getElementById('btnNova').onclick = () => H.novaVenda(render);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produtos · Painel House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-page="produtos">
+<main class="a-main">
+  <div class="page-head">
+    <div><h1>Produtos e estoque</h1><p>Produtos selados de TCG: booster box, blisters, decks, coleções e latas.</p></div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="btnExport"></button>
+      <button class="btn btn-primary" id="btnNovo"></button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="toolbar">
+    <div class="search"><span id="icSearch"></span><input class="input" id="q" placeholder="Buscar por nome ou coleção…"></div>
+    <select class="select" id="fCol" style="width:auto;border-radius:999px"></select>
+  </div>
+  <div class="chips mb" id="chips"></div>
+
+  <div class="panel" style="overflow:hidden">
+    <table class="tbl">
+      <thead><tr><th>Produto</th><th>Tipo</th><th>Custo</th><th>Preço</th><th>Estoque</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <p class="center muted hidden" id="empty" style="padding:30px">Nenhum produto encontrado.</p>
+  </div>
+</main>
+
+<script src="../js/core.js"></script>
+<script src="../js/admin.js"></script>
+<script src="../js/admin-actions.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  let filtroTipo = 'Todos';
+  document.getElementById('btnNovo').innerHTML = icon('plus') + 'Novo produto';
+  document.getElementById('btnExport').innerHTML = icon('download') + 'Exportar Excel';
+  document.getElementById('icSearch').outerHTML = icon('search');
+  document.getElementById('fCol').innerHTML = '<option value="">Todas as coleções</option>' + H.COLECOES.map((c) => `<option>${c}</option>`).join('');
+
+  const chips = ['Todos', 'Estoque baixo', ...H.TIPOS];
+  function renderChips() {
+    document.getElementById('chips').innerHTML = chips.map((c) => `<button class="chip ${c === filtroTipo ? 'active' : ''}" data-c="${c}">${c}</button>`).join('');
+  }
+
+  function render() {
+    const q = document.getElementById('q').value.toLowerCase();
+    const col = document.getElementById('fCol').value;
+    const list = s.produtos.filter((p) =>
+      (!q || (p.nome + p.colecao).toLowerCase().includes(q)) && (!col || p.colecao === col) &&
+      (filtroTipo === 'Todos' || (filtroTipo === 'Estoque baixo' ? p.estoque <= p.minimo : p.tipo === filtroTipo)));
+    const valorEstoque = s.produtos.reduce((t, p) => t + p.preco * p.estoque, 0);
+    const custoEstoque = s.produtos.reduce((t, p) => t + p.custo * p.estoque, 0);
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi"><div class="lbl">${icon('box')}Produtos</div><div class="val">${s.produtos.length}</div><div class="sub">${s.produtos.reduce((t, p) => t + p.estoque, 0)} unidades</div></div>
+      <div class="kpi"><div class="lbl">${icon('tag')}Valor em estoque</div><div class="val">${money(valorEstoque)}</div><div class="sub">preço de venda</div></div>
+      <div class="kpi"><div class="lbl">${icon('chart')}Lucro potencial</div><div class="val">${money(valorEstoque - custoEstoque)}</div><div class="sub">se vender tudo</div></div>
+      <div class="kpi"><div class="lbl">${icon('alert')}Repor</div><div class="val" style="color:var(--amber)">${s.produtos.filter((p) => p.estoque <= p.minimo).length}</div><div class="sub">abaixo do mínimo</div></div>`;
+    document.getElementById('tbody').innerHTML = list.map((p) => {
+      const pct = Math.min(100, p.estoque / Math.max(p.minimo * 3, 1) * 100);
+      const cls = p.estoque === 0 ? 'out' : p.estoque <= p.minimo ? 'low' : '';
+      return `<tr>
+        <td class="main"><div class="prod-cell">${H.productImg(p, 'thumb')}<div class="grow"><div class="name">${esc(p.nome)}</div><div class="tiny muted">${esc(p.colecao)} · ${p.idioma}</div></div></div></td>
+        <td data-label="Tipo"><span class="badge badge-rose">${esc(p.tipo)}</span></td>
+        <td data-label="Custo" class="muted">${money(p.custo)}</td>
+        <td data-label="Preço"><span class="price">${money(p.preco)}</span> <span class="tiny muted">(${Math.round((p.preco - p.custo) / p.preco * 100)}%)</span></td>
+        <td data-label="Estoque"><div class="flex"><div class="stock-bar ${cls}"><i style="width:${pct}%"></i></div><strong>${p.estoque}</strong>${p.estoque === 0 ? '<span class="badge badge-red">Esgotado</span>' : ''}</div></td>
+        <td><div class="acts">
+          <button class="btn btn-soft btn-sm" data-ajuste="${p.id}" title="Entrada/saída de estoque">± Estoque</button>
+          <a class="btn btn-ghost btn-icon" href="divulgacao.html?p=${p.id}" title="Gerar arte para o grupo">${icon('image')}</a>
+          <button class="btn btn-ghost btn-icon" data-edit="${p.id}" title="Editar">${icon('edit')}</button>
+          <button class="btn btn-ghost btn-icon" data-del="${p.id}" title="Excluir">${icon('trash')}</button>
+        </div></td></tr>`;
+    }).join('');
+    document.getElementById('empty').classList.toggle('hidden', list.length > 0);
+  }
+
+  function form(p) {
+    const novo = !p; p = p || { nome: '', tipo: H.TIPOS[0], colecao: H.COLECOES[0], idioma: 'PT', custo: '', preco: '', estoque: 0, minimo: 2, img: '', descricao: '', destaque: false };
+    let img = p.img;
+    H.modal({
+      title: novo ? 'Novo produto' : 'Editar produto',
+      body: `<div class="flex" style="align-items:flex-start;gap:16px;margin-bottom:14px">
+          <div id="prev" style="width:110px;flex:none"></div>
+          <div class="grow"><label class="dropzone" style="display:block">${icon('upload')}<br>Enviar foto do produto<input type="file" accept="image/*" id="file" hidden></label>
+          <p class="tiny muted" style="margin:6px 0 0">A foto é usada na loja e no gerador de arte para o grupo.</p></div></div>
+        <div class="field"><label>Nome do produto</label><input class="input" id="nome" value="${esc(p.nome)}" placeholder="Ex.: Elite Trainer Box Mega Evolução"></div>
+        <div class="row"><div class="field"><label>Tipo</label><select class="select" id="tipo">${H.TIPOS.map((t) => `<option ${t === p.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div class="field"><label>Coleção / expansão</label><select class="select" id="colecao">${H.COLECOES.map((t) => `<option ${t === p.colecao ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+        <div class="row-3"><div class="field"><label>Idioma</label><select class="select" id="idioma">${['PT', 'EN', 'JP'].map((t) => `<option ${t === p.idioma ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div class="field"><label>Custo (R$)</label><input class="input" id="custo" type="number" step="0.01" value="${p.custo}"></div>
+          <div class="field"><label>Preço de venda (R$)</label><input class="input" id="preco" type="number" step="0.01" value="${p.preco}"></div></div>
+        <div class="row"><div class="field"><label>Estoque atual</label><input class="input" id="estoque" type="number" value="${p.estoque}"></div>
+          <div class="field"><label>Avisar quando chegar em</label><input class="input" id="minimo" type="number" value="${p.minimo}"></div></div>
+        <div class="field"><label>Descrição (aparece na loja)</label><textarea class="textarea" id="descricao">${esc(p.descricao)}</textarea></div>
+        <label class="flex small bold"><input type="checkbox" id="destaque" ${p.destaque ? 'checked' : ''} style="accent-color:var(--rose);width:18px;height:18px"> Destacar na página inicial da loja <span class="tier-tag" data-min-tier="2">T2</span></label>
+        <div class="total-box mt"><span>Margem</span><span id="margem" class="price">—</span></div>`,
+      foot: `<button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" id="save">${icon('check')}Salvar</button>`,
+      onOpen: (m, close) => {
+        const $ = (id) => m.querySelector('#' + id);
+        const showPrev = () => { $('prev').innerHTML = img ? `<img src="${img}" style="width:110px;height:110px;object-fit:contain;border-radius:12px;background:var(--blush-50)">` : `<div class="ph-img" style="border-radius:12px"><img src="${H.ROOT}assets/logo-mark-white.png" alt=""><span>Sem foto</span></div>`; };
+        const marg = () => { const c = +$('custo').value, v = +$('preco').value; $('margem').textContent = v ? `${money(v - c)} por unidade (${Math.round((v - c) / v * 100)}%)` : '—'; };
+        showPrev(); marg(); $('custo').oninput = marg; $('preco').oninput = marg;
+        $('file').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { img = r.result; showPrev(); }; r.readAsDataURL(f); };
+        $('save').onclick = () => {
+          if (!$('nome').value.trim()) return H.toast('Informe o nome do produto');
+          const data = { nome: $('nome').value.trim(), tipo: $('tipo').value, colecao: $('colecao').value, idioma: $('idioma').value, custo: +$('custo').value || 0, preco: +$('preco').value || 0, estoque: +$('estoque').value || 0, minimo: +$('minimo').value || 0, descricao: $('descricao').value, destaque: $('destaque').checked, img };
+          if (novo) s.produtos.unshift({ id: s.seq.produto++, ...data }); else Object.assign(p, data);
+          H.save(); close(); render(); H.toast(novo ? 'Produto cadastrado' : 'Produto atualizado');
+        };
+      }
+    });
+  }
+
+  function ajuste(p) {
+    H.modal({
+      title: 'Movimentar estoque',
+      body: `<div class="prod-cell mb">${H.productImg(p, 'thumb')}<div><div class="bold">${esc(p.nome)}</div><div class="small muted">Estoque atual: <strong>${p.estoque}</strong></div></div></div>
+        <div class="tabs" id="tp"><button class="active" data-t="in">Entrada</button><button data-t="out">Saída</button></div>
+        <div class="row"><div class="field"><label>Quantidade</label><input class="input" type="number" min="1" value="1" id="qtd"></div>
+        <div class="field"><label>Motivo</label><select class="select" id="mot"><option>Chegada de fornecedor</option><option>Devolução</option><option>Avaria / lacre danificado</option><option>Uso em evento / sorteio</option><option>Correção de contagem</option></select></div></div>
+        <p class="tiny muted">Toda movimentação fica registrada no histórico do produto.</p>`,
+      foot: `<button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" id="ok">${icon('check')}Confirmar</button>`,
+      onOpen: (m, close) => {
+        let t = 'in';
+        m.querySelector('#tp').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; t = b.dataset.t; m.querySelectorAll('#tp button').forEach((x) => x.classList.toggle('active', x === b)); };
+        m.querySelector('#ok').onclick = () => { const q = +m.querySelector('#qtd').value || 0; p.estoque = Math.max(0, p.estoque + (t === 'in' ? q : -q)); H.save(); close(); render(); H.toast(`Estoque de "${p.nome.slice(0, 28)}…" agora: ${p.estoque}`); };
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('.chip'); if (c) { filtroTipo = c.dataset.c; renderChips(); render(); }
+    const ed = e.target.closest('[data-edit]'); if (ed) form(H.produto(ed.dataset.edit));
+    const aj = e.target.closest('[data-ajuste]'); if (aj) ajuste(H.produto(aj.dataset.ajuste));
+    const dl = e.target.closest('[data-del]'); if (dl && confirm('Excluir este produto?')) { s.produtos = s.produtos.filter((p) => p.id !== +dl.dataset.del); H.save(); render(); H.toast('Produto excluído'); }
+  });
+  document.getElementById('q').oninput = render;
+  document.getElementById('fCol').onchange = render;
+  document.getElementById('btnNovo').onclick = () => form();
+  document.getElementById('btnExport').onclick = () => H.toast('No sistema real, baixa a planilha .xlsx do estoque');
+  renderChips(); render();
+})();
+</script>
+</body>
+</html>

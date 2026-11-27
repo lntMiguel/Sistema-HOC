@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Divulgação · Painel House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-page="divulgacao">
+<main class="a-main">
+  <div class="page-head">
+    <div><h1>Divulgação</h1><p>Arte pronta para o grupo e o Instagram, e mensagem com tudo que está disponível.</p></div>
+  </div>
+  <div class="tabs" id="tabs"><button class="active" data-t="arte">Gerar arte</button><button data-t="msg">Mensagem do grupo</button></div>
+
+  <!-- ======== ARTE ======== -->
+  <section id="sec-arte">
+    <div class="art-layout">
+      <div class="panel panel-body">
+        <div class="field"><label>Produto do estoque</label><select class="select" id="prod"></select></div>
+        <label class="dropzone" style="display:block;margin-bottom:14px"><span id="icUp"></span> Ou envie outra foto<input type="file" accept="image/*" id="file" hidden></label>
+        <div class="field"><label>Modelo</label>
+          <div class="tpl-pick" id="tpl">
+            <button class="active" data-v="rosa"><div class="sw" style="background:linear-gradient(135deg,#c4546d,#8a3049)"></div>Rosa</button>
+            <button data-v="blush"><div class="sw" style="background:linear-gradient(135deg,#fdf3f0,#f6d5dc);border:1px solid #f0dcd6"></div>Blush</button>
+            <button data-v="noite"><div class="sw" style="background:linear-gradient(135deg,#3a2a2f,#5b2b3b)"></div>Noite</button>
+          </div></div>
+        <div class="field"><label>Formato</label>
+          <div class="tpl-pick" id="fmt" style="grid-template-columns:1fr 1fr">
+            <button class="active" data-v="sq">Quadrado<br><span class="tiny muted">grupo / feed</span></button>
+            <button data-v="st">Story<br><span class="tiny muted">status / stories</span></button>
+          </div></div>
+        <div class="field"><label>Título</label><input class="input" id="titulo"></div>
+        <div class="row"><div class="field"><label>Preço</label><input class="input" id="preco" type="number" step="0.01"></div>
+          <div class="field"><label>Preço antigo (opcional)</label><input class="input" id="de" type="number" step="0.01" placeholder="de R$…"></div></div>
+        <div class="row"><div class="field"><label>Selo</label><select class="select" id="selo"><option value="">Sem selo</option><option selected>NOVIDADE</option><option>PRÉ-VENDA</option><option>ÚLTIMAS UNIDADES</option><option>PROMOÇÃO</option><option>CHEGOU!</option></select></div>
+          <div class="field"><label>Rodapé</label><input class="input" id="rodape" value="@hoc.oficial · chama no privado!"></div></div>
+        <label class="flex small bold"><input type="checkbox" id="showEst" checked style="accent-color:var(--rose);width:18px;height:18px"> Mostrar "restam X unidades"</label>
+      </div>
+      <div>
+        <div class="art-canvas-wrap"><canvas id="cv" width="1080" height="1080"></canvas></div>
+        <div class="flex wrap mt" style="justify-content:center">
+          <button class="btn btn-primary btn-lg" id="dl"></button>
+          <button class="btn btn-wa btn-lg" id="share"></button>
+        </div>
+        <p class="center tiny muted mt">A arte é gerada no próprio celular em segundos: foto do produto + cores e logo da loja.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== MENSAGEM ======== -->
+  <section id="sec-msg" class="hidden">
+    <div class="grid-2 even">
+      <div class="panel">
+        <div class="panel-head"><h3>Produtos na mensagem</h3><div class="flex"><button class="btn btn-ghost btn-sm" id="all">Todos</button><button class="btn btn-ghost btn-sm" id="none">Nenhum</button></div></div>
+        <div class="panel-body">
+          <div class="pick-list" id="pick"></div>
+          <hr class="divider">
+          <div class="row"><div class="field"><label>Estilo</label><select class="select" id="estilo"><option value="lista">Lista por categoria</option><option value="curta">Curta (só nome e preço)</option></select></div>
+            <div class="field"><label>Quantidade</label><select class="select" id="qtdMode"><option value="num">Mostrar número</option><option value="poucas">Só "últimas unidades"</option><option value="nao">Não mostrar</option></select></div></div>
+          <div class="field"><label>Texto final</label><input class="input" id="fim" value="Para garantir, chama no privado! 💗"></div>
+          <label class="flex small bold" data-min-tier="2"><input type="checkbox" id="link" checked style="accent-color:var(--rose);width:18px;height:18px"> Incluir link da loja online <span class="tier-tag">T2</span></label>
+        </div>
+      </div>
+      <div>
+        <div class="wa-preview"><div class="wa-bubble" id="bubble"></div></div>
+        <div class="flex wrap mt" style="justify-content:center">
+          <button class="btn btn-primary btn-lg" id="cpMsg"></button>
+          <a class="btn btn-wa btn-lg" id="shMsg" target="_blank" rel="noopener"></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../js/core.js"></script>
+<script src="../js/embedded.js"></script>
+<script src="../js/admin.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  const $ = (id) => document.getElementById(id);
+  $('icUp').outerHTML = icon('upload');
+  $('dl').innerHTML = icon('download') + 'Baixar imagem';
+  $('share').innerHTML = icon('wa') + 'Compartilhar';
+  $('cpMsg').innerHTML = icon('copy') + 'Copiar mensagem';
+  $('shMsg').innerHTML = icon('wa') + 'Enviar no WhatsApp';
+
+  /* ---------- abas ---------- */
+  const qs = new URLSearchParams(location.search);
+  const showTab = (t) => { document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.t === t)); $('sec-arte').classList.toggle('hidden', t !== 'arte'); $('sec-msg').classList.toggle('hidden', t !== 'msg'); };
+  $('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); };
+  if (qs.get('tab') === 'msg') showTab('msg');
+
+  /* ================= GERADOR DE ARTE ================= */
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let tpl = 'rosa', fmt = 'sq', photo = null, custom = false;
+  const logos = {};
+  const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  const srcOf = (p) => { if (!p.img) return null; if (p.img.startsWith('data:')) return p.img; const k = p.img.split('/').pop(); return (window.HOC_IMG && HOC_IMG[k]) || p.img; };
+
+  $('prod').innerHTML = s.produtos.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  const pre = qs.get('p'); if (pre) $('prod').value = pre;
+
+  const THEMES = {
+    rosa: { bg1: '#d16a82', bg2: '#8a3049', ink: '#ffffff', sub: '#ffe3ea', pill: '#ffffff', pillInk: '#a8405a', glow: 'rgba(255,255,255,.28)', logo: 'white', dot: 'rgba(255,255,255,.10)', seloBg: '#3a2a2f', seloInk: '#fff' },
+    blush: { bg1: '#fff7f4', bg2: '#f6d0d8', ink: '#5a2836', sub: '#a8405a', pill: '#c4546d', pillInk: '#ffffff', glow: 'rgba(255,255,255,.9)', logo: 'rose', dot: 'rgba(196,84,109,.10)', seloBg: '#c4546d', seloInk: '#fff' },
+    noite: { bg1: '#4a2c37', bg2: '#1f1619', ink: '#ffffff', sub: '#e39aab', pill: '#c4546d', pillInk: '#ffffff', glow: 'rgba(227,154,171,.30)', logo: 'white', dot: 'rgba(227,154,171,.10)', seloBg: '#f6d5dc', seloInk: '#8a3049' }
+  };
+
+  function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function wrap(text, maxW, maxLines) {
+    const words = text.split(' '); const lines = []; let line = '';
+    words.forEach((w) => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+    if (line) lines.push(line);
+    if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/\s+\S*$/, '') + '…'; }
+    return lines;
+  }
+
+  async function draw() {
+    const T = THEMES[tpl]; const W = 1080, Hh = fmt === 'sq' ? 1080 : 1920;
+    cv.width = W; cv.height = Hh;
+    const p = H.produto($('prod').value);
+    // fundo
+    const g = ctx.createLinearGradient(0, 0, W, Hh); g.addColorStop(0, T.bg1); g.addColorStop(1, T.bg2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+    // padrão de pontinhos + naipes discretos
+    ctx.fillStyle = T.dot; for (let y = 20; y < Hh; y += 44) for (let x = (y / 44 % 2) * 22 + 10; x < W; x += 44) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.save(); ctx.globalAlpha = .07; ctx.fillStyle = T.ink; ctx.font = '700 260px serif'; ctx.fillText('♥', -40, Hh * .62); ctx.fillText('♠', W - 170, Hh * .30); ctx.restore();
+
+    const imgArea = fmt === 'sq' ? { cx: W / 2, cy: 410, r: 310, max: 480 } : { cx: W / 2, cy: 820, r: 440, max: 760 };
+    // brilho atrás do produto
+    const rg = ctx.createRadialGradient(imgArea.cx, imgArea.cy, 20, imgArea.cx, imgArea.cy, imgArea.r * 1.1); rg.addColorStop(0, T.glow); rg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(imgArea.cx, imgArea.cy, imgArea.r * 1.1, 0, Math.PI * 2); ctx.fill();
+
+    // foto
+    const img = photo;
+    if (img) {
+      const sc = Math.min(imgArea.max / img.width, imgArea.max / img.height); const w = img.width * sc, h = img.height * sc;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24; ctx.drawImage(img, imgArea.cx - w / 2, imgArea.cy - h / 2, w, h); ctx.restore();
+    } else {
+      ctx.fillStyle = T.sub; ctx.font = '700 40px Nunito'; ctx.textAlign = 'center'; ctx.fillText('Envie a foto do produto', imgArea.cx, imgArea.cy); ctx.textAlign = 'left';
+    }
+
+    // logo
+    const lg = logos[T.logo]; if (lg) { const lw = fmt === 'sq' ? 150 : 190; ctx.drawImage(lg, 50, 44, lw, lw * lg.height / lg.width); }
+
+    // selo
+    const selo = $('selo').value;
+    if (selo) {
+      ctx.font = '800 38px Nunito'; const sw = ctx.measureText(selo).width + 64; const sx = W - sw - 50, sy = 64;
+      ctx.save(); ctx.translate(sx + sw / 2, sy + 34); ctx.rotate(.04); ctx.fillStyle = T.seloBg; roundRect(-sw / 2, -34, sw, 68, 34); ctx.fill();
+      ctx.fillStyle = T.seloInk; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(selo, 0, 2); ctx.restore();
+    }
+
+    // título
+    const baseY = fmt === 'sq' ? 760 : 1380;
+    ctx.fillStyle = T.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 ${fmt === 'sq' ? 58 : 72}px "Roboto Slab", "Zilla Slab"`;
+    const lines = wrap($('titulo').value || '', W - 140, fmt === 'sq' ? 2 : 3);
+    const lh = fmt === 'sq' ? 64 : 80;
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, baseY - (lines.length - 1 - i) * lh));
+
+    // preço
+    const preco = +$('preco').value, de = +$('de').value;
+    let py = baseY + (fmt === 'sq' ? 40 : 60);
+    if (preco) {
+      const txt = money(preco); ctx.font = `800 ${fmt === 'sq' ? 66 : 84}px Nunito`; const pw = ctx.measureText(txt).width + 90; const ph = fmt === 'sq' ? 104 : 130;
+      let deW = 0;
+      if (de > preco) { ctx.font = `700 ${fmt === 'sq' ? 36 : 44}px Nunito`; deW = ctx.measureText('de ' + money(de)).width + 26; }
+      const total = pw + deW; const x0 = W / 2 - total / 2;
+      if (deW) { ctx.fillStyle = T.sub; ctx.textAlign = 'left'; ctx.fillText('de ' + money(de), x0, py + ph / 2 + 12); const m = ctx.measureText('de ' + money(de)).width; ctx.fillRect(x0, py + ph / 2, m, 4); }
+      ctx.fillStyle = T.pill; roundRect(x0 + deW, py, pw, ph, ph / 2); ctx.fill();
+      ctx.fillStyle = T.pillInk; ctx.textAlign = 'center'; ctx.font = `800 ${fmt === 'sq' ? 66 : 84}px Nunito`; ctx.fillText(txt, x0 + deW + pw / 2, py + ph / 2 + (fmt === 'sq' ? 23 : 29));
+      py += ph;
+    }
+    // estoque
+    if ($('showEst').checked && p && !custom && p.estoque > 0) { ctx.fillStyle = T.sub; ctx.textAlign = 'center'; ctx.font = `700 ${fmt === 'sq' ? 32 : 40}px Nunito`; ctx.fillText(p.estoque <= 3 ? `🔥 Restam só ${p.estoque} unidades` : `${p.estoque} unidades disponíveis`, W / 2, py + (fmt === 'sq' ? 52 : 70)); }
+
+    // rodapé
+    ctx.fillStyle = T.ink; ctx.globalAlpha = .85; ctx.textAlign = 'center'; ctx.font = `700 ${fmt === 'sq' ? 28 : 36}px Nunito`; ctx.fillText($('rodape').value, W / 2, Hh - (fmt === 'sq' ? 36 : 70)); ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+  }
+
+  async function selectProduct() {
+    const p = H.produto($('prod').value); custom = false;
+    $('titulo').value = p.nome; $('preco').value = p.preco; $('de').value = '';
+    $('selo').value = p.estoque > 0 && p.estoque <= 3 ? 'ÚLTIMAS UNIDADES' : 'NOVIDADE';
+    const src = srcOf(p); photo = src ? await loadImg(src) : null; draw();
+  }
+
+  document.getElementById('tpl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; tpl = b.dataset.v; document.querySelectorAll('#tpl button').forEach((x) => x.classList.toggle('active', x === b)); draw(); };
+  document.getElementById('fmt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; fmt = b.dataset.v; document.querySelectorAll('#fmt button').forEach((x) => x.classList.toggle('active', x === b)); draw(); };
+  ['titulo', 'preco', 'de', 'rodape'].forEach((id) => $(id).oninput = draw);
+  ['selo', 'showEst'].forEach((id) => $(id).onchange = draw);
+  $('prod').onchange = selectProduct;
+  $('file').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = async () => { photo = await loadImg(r.result); custom = true; draw(); }; r.readAsDataURL(f); };
+  const fileName = () => 'hoc-' + ($('titulo').value || 'produto').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.png';
+  $('dl').onclick = () => { try { const a = document.createElement('a'); a.download = fileName(); a.href = cv.toDataURL('image/png'); a.click(); H.toast('Imagem baixada!'); } catch (err) { H.toast('Abra o mockup por um servidor local para baixar a imagem'); } };
+  $('share').onclick = () => cv.toBlob(async (b) => {
+    const file = new File([b], fileName(), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: $('titulo').value }); } catch (e) {} }
+    else { $('dl').click(); H.toast('No celular abre direto o WhatsApp. Aqui, a imagem foi baixada.'); }
+  });
+
+  Promise.all([document.fonts.load('700 60px "Zilla Slab"'), document.fonts.load('700 60px "Roboto Slab"', '0123456789'), document.fonts.load('800 60px Nunito'), document.fonts.load('700 30px Nunito')]).catch(() => {}).then(async () => {
+    logos.white = await loadImg((window.HOC_IMG && HOC_IMG['logo-mark-white.png']) || '../assets/logo-mark-white.png');
+    logos.rose = await loadImg((window.HOC_IMG && HOC_IMG['logo-mark.png']) || '../assets/logo-mark.png');
+    selectProduct();
+  });
+
+  /* ================= MENSAGEM DO GRUPO ================= */
+  const disp = s.produtos.filter((p) => p.estoque > 0);
+  $('pick').innerHTML = disp.map((p) => `<label class="pick-row"><input type="checkbox" value="${p.id}" checked>${H.productImg(p)}<div class="grow"><div class="bold small">${esc(p.nome)}</div><div class="tiny muted">${money(p.preco)} · ${p.estoque} un.</div></div></label>`).join('');
+  const emo = { 'Booster Box': '📦', 'Elite Trainer Box': '🎁', 'Coleção Especial': '✨', 'Blister Triplo': '🃏', 'Booster Avulso': '🎴', 'Lata (Tin)': '🥫', 'Deck Pré-montado': '🛡️' };
+  function msg() {
+    const sel = [...document.querySelectorAll('#pick input:checked')].map((i) => H.produto(i.value));
+    const qm = $('qtdMode').value;
+    const q = (p) => qm === 'num' ? ` (${p.estoque} un.)` : qm === 'poucas' && p.estoque <= 3 ? ' 🔥 últimas!' : '';
+    let t = `🏠🃏 *HOUSE OF CARDS — DISPONÍVEIS* 🃏🏠\n_Atualizado em ${new Date().toLocaleDateString('pt-BR')}_\n`;
+    if ($('estilo').value === 'curta') t += '\n' + sel.map((p) => `▪️ ${p.nome} — *${money(p.preco)}*${q(p)}`).join('\n');
+    else {
+      const grupos = {}; sel.forEach((p) => (grupos[p.tipo] = grupos[p.tipo] || []).push(p));
+      Object.entries(grupos).forEach(([tp, ps]) => { t += `\n${emo[tp] || '▪️'} *${tp.toUpperCase()}*\n` + ps.map((p) => `• ${p.nome}\n   💰 *${money(p.preco)}*${q(p)}`).join('\n') + '\n'; });
+    }
+    t += `\n${$('fim').value}`;
+    if (H.getTier() !== '1' && $('link').checked) t += `\n🛒 Ou compre direto na loja: [link da loja]`;
+    $('bubble').innerHTML = esc(t) + '<span class="t">agora ✓✓</span>';
+    $('shMsg').href = 'https://wa.me/?text=' + encodeURIComponent(t);
+    return t;
+  }
+  $('sec-msg').addEventListener('input', msg); $('sec-msg').addEventListener('change', msg);
+  $('all').onclick = () => { document.querySelectorAll('#pick input').forEach((i) => i.checked = true); msg(); };
+  $('none').onclick = () => { document.querySelectorAll('#pick input').forEach((i) => i.checked = false); msg(); };
+  $('cpMsg').onclick = () => H.copy(msg(), 'Mensagem copiada, é só colar no grupo');
+  document.addEventListener('tierchange', msg);
+  msg();
+})();
+</script>
+</body>
+</html>

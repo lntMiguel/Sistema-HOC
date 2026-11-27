@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Início · Painel House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-page="dashboard">
+<main class="a-main">
+  <div class="page-head">
+    <div><h1>Olá! 👋</h1><p id="today"></p></div>
+    <div class="actions">
+      <button class="btn btn-primary" id="btnVenda"></button>
+      <a class="btn btn-outline" href="divulgacao.html" id="btnArte"></a>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><h3>Vendas dos últimos 7 dias</h3><span class="badge badge-green">+18% vs semana passada</span></div>
+      <div class="panel-body"><div class="bars" id="bars"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>A receber</h3><a href="vendas.html" class="small bold">Ver tudo</a></div>
+      <div class="panel-body" id="receber" style="padding-top:4px;padding-bottom:4px"></div>
+    </div>
+  </div>
+
+  <div class="grid-2 even mt">
+    <div class="panel">
+      <div class="panel-head"><h3>Pré-vendas abertas</h3><a href="prevendas.html" class="small bold">Gerenciar</a></div>
+      <div class="panel-body" id="pv" style="padding-top:4px;padding-bottom:4px"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Estoque baixo</h3><a href="produtos.html" class="small bold">Estoque</a></div>
+      <div class="panel-body" id="baixo" style="padding-top:4px;padding-bottom:4px"></div>
+    </div>
+  </div>
+
+  <div class="grid-2 even mt">
+    <div class="panel">
+      <div class="panel-head"><h3>Lucro por produto <span class="small muted" style="font-family:var(--font-body)">(mês)</span></h3></div>
+      <div class="panel-body" id="lucro"></div>
+    </div>
+    <div class="panel" data-min-tier="2">
+      <div class="panel-head"><h3>Pedidos do site <span class="tier-tag">T2</span></h3><a href="pedidos.html" class="small bold">Abrir</a></div>
+      <div class="panel-body" id="site" style="padding-top:4px;padding-bottom:4px"></div>
+    </div>
+  </div>
+</main>
+
+<script src="../js/core.js"></script>
+<script src="../js/admin.js"></script>
+<script src="../js/admin-actions.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  document.getElementById('btnVenda').innerHTML = icon('plus') + 'Nova venda';
+  document.getElementById('btnArte').innerHTML = icon('image') + 'Gerar arte';
+  document.getElementById('today').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }) + ' · resumo da loja';
+
+  function render() {
+    const mes = new Date().getMonth();
+    const vendasMes = s.vendas.filter((v) => new Date(v.data).getMonth() === mes);
+    const fat = vendasMes.reduce((t, v) => t + H.totalItens(v.itens), 0);
+    const lucro = vendasMes.reduce((t, v) => t + v.itens.reduce((a, i) => a + (i.preco - (H.produto(i.pid)?.custo || 0)) * i.qtd, 0), 0);
+    const pend = s.vendas.filter((v) => H.statusPg(v) !== 'pago');
+    const aReceber = pend.reduce((t, v) => t + H.totalItens(v.itens) - v.pago, 0);
+    const recebidoPv = s.prevendas.filter((p) => p.status !== 'encerrada').reduce((t, p) => t + p.reservas.filter((r) => r.pago).reduce((a, r) => a + p.preco * r.qtd, 0), 0);
+
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi accent"><div class="lbl">${icon('chart')}Vendido no mês</div><div class="val">${money(fat)}</div><div class="sub">${vendasMes.length} vendas</div></div>
+      <div class="kpi"><div class="lbl">${icon('tag')}Lucro estimado</div><div class="val">${money(lucro)}</div><div class="sub">margem de ${fat ? Math.round(lucro / fat * 100) : 0}%</div></div>
+      <div class="kpi"><div class="lbl">${icon('alert')}A receber</div><div class="val" style="color:var(--red)">${money(aReceber)}</div><div class="sub">${pend.length} clientes pendentes</div></div>
+      <div class="kpi"><div class="lbl">${icon('clock')}Recebido em pré-vendas</div><div class="val">${money(recebidoPv)}</div><div class="sub">produtos ainda a entregar</div></div>`;
+
+    // gráfico: vendas da demo + base fictícia para a tela ficar viva
+    const base = [620, 380, 910, 450, 1180, 760, 0];
+    const dias = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
+    const vals = dias.map((d, i) => base[i] + s.vendas.filter((v) => new Date(v.data).toDateString() === d.toDateString()).reduce((t, v) => t + H.totalItens(v.itens), 0));
+    const max = Math.max(...vals, 1);
+    document.getElementById('bars').innerHTML = vals.map((v, i) => `<div class="b ${i === 6 ? 'today' : ''}" title="${money(v)}"><span class="tiny bold" style="color:var(--ink-2)">${v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : Math.round(v)}</span><i style="height:${Math.max(4, v / max * 120)}px"></i><span>${dias[i].toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</span></div>`).join('');
+
+    document.getElementById('receber').innerHTML = pend.length ? pend.slice(0, 4).map((v) => { const c = H.cliente(v.clienteId); return `
+      <div class="list-item"><div class="av">${H.initials(c.nome)}</div><div class="grow"><div class="bold">${esc(c.nome)}</div><div class="small muted">#${v.id} · ${H.badgePg(v)}</div></div>
+      <div style="text-align:right"><div class="price">${money(H.totalItens(v.itens) - v.pago)}</div><button class="btn btn-wa btn-sm" data-cobrar="${v.id}">${icon('wa')}Cobrar</button></div></div>`; }).join('') : '<p class="muted small">Nada pendente 🎉</p>';
+
+    document.getElementById('pv').innerHTML = s.prevendas.filter((p) => p.status !== 'encerrada').map((p) => { const r = p.reservas.reduce((t, x) => t + x.qtd, 0); return `
+      <div class="list-item"><div class="grow"><div class="bold">${esc(p.titulo)}</div><div class="pv-progress" style="margin:6px 0 4px"><i style="width:${Math.min(100, r / p.vagas * 100)}%"></i></div>
+      <div class="tiny muted">${r}/${p.vagas} reservados · ${p.status === 'chegou' ? '<span class="badge badge-green">Chegou!</span>' : 'previsão ' + H.dateLong(p.previsao)}</div></div></div>`; }).join('');
+
+    const low = s.produtos.filter((p) => p.estoque <= p.minimo).sort((a, b) => a.estoque - b.estoque);
+    document.getElementById('baixo').innerHTML = low.map((p) => `<div class="list-item">${H.productImg(p, 'thumb')}<div class="grow"><div class="bold small">${esc(p.nome)}</div><div class="tiny muted">mínimo ${p.minimo}</div></div>${p.estoque === 0 ? '<span class="badge badge-red">Esgotado</span>' : `<span class="badge badge-amber">${p.estoque} un.</span>`}</div>`).join('');
+
+    const porProd = {};
+    vendasMes.forEach((v) => v.itens.forEach((i) => { const p = H.produto(i.pid); if (!p) return; porProd[p.id] = porProd[p.id] || { p, lucro: 0, qtd: 0 }; porProd[p.id].lucro += (i.preco - p.custo) * i.qtd; porProd[p.id].qtd += i.qtd; }));
+    const top = Object.values(porProd).sort((a, b) => b.lucro - a.lucro).slice(0, 5); const mx = top[0]?.lucro || 1;
+    document.getElementById('lucro').innerHTML = top.map((x) => `<div style="margin-bottom:12px"><div class="flex between small"><span class="bold">${esc(x.p.nome)}</span><span class="price">${money(x.lucro)}</span></div>
+      <div class="pv-progress" style="margin:5px 0 0;height:8px"><i style="width:${x.lucro / mx * 100}%"></i></div><div class="tiny muted">${x.qtd} vendidos · custo ${money(x.p.custo)} → venda ${money(x.p.preco)}</div></div>`).join('');
+
+    document.getElementById('site').innerHTML = s.pedidos.slice(0, 4).map((p) => `<div class="list-item"><div class="av">${H.initials(p.nome)}</div><div class="grow"><div class="bold">${esc(p.nome)}</div><div class="small muted">${p.id} · ${money(H.totalItens(p.itens) + p.frete)}</div></div>
+      ${{ comprovante: '<span class="badge badge-amber">Conferir Pix</span>', aguardando: '<span class="badge badge-gray">Aguardando Pix</span>', pago: '<span class="badge badge-green">Pago</span>', enviado: '<span class="badge badge-blue">Enviado</span>' }[p.status]}</div>`).join('');
+  }
+  render();
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-cobrar]'); if (b) H.cobrar(s.vendas.find((v) => v.id === +b.dataset.cobrar)); });
+  document.getElementById('btnVenda').onclick = () => H.novaVenda(render);
+})();
+</script>
+</body>
+</html>

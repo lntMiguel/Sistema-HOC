@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clientes · Painel House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-page="clientes">
+<main class="a-main">
+  <div class="page-head">
+    <div><h1>Clientes</h1><p>Todos os compradores com WhatsApp, histórico e quanto cada um ainda deve.</p></div>
+    <div class="actions"><button class="btn btn-primary" id="btnNovo"></button></div>
+  </div>
+  <div class="toolbar"><div class="search"><span id="icS"></span><input class="input" id="q" placeholder="Buscar por nome, cidade ou telefone…"></div></div>
+  <div class="panel" style="overflow:hidden">
+    <table class="tbl">
+      <thead><tr><th>Cliente</th><th>Cidade</th><th>Compras</th><th>Total gasto</th><th>Deve</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="../js/core.js"></script>
+<script src="../js/admin.js"></script>
+<script src="../js/admin-actions.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  document.getElementById('btnNovo').innerHTML = icon('plus') + 'Novo cliente';
+  document.getElementById('icS').outerHTML = icon('search');
+  const stats = (c) => { const vs = s.vendas.filter((v) => v.clienteId === c.id); return { vs, gasto: vs.reduce((t, v) => t + H.totalItens(v.itens), 0), deve: vs.reduce((t, v) => t + Math.max(0, H.totalItens(v.itens) - v.pago), 0) }; };
+
+  function render() {
+    const q = document.getElementById('q').value.toLowerCase();
+    const list = s.clientes.filter((c) => !q || (c.nome + c.cidade + c.whats).toLowerCase().includes(q)).map((c) => ({ c, ...stats(c) })).sort((a, b) => b.gasto - a.gasto);
+    document.getElementById('tbody').innerHTML = list.map(({ c, vs, gasto, deve }, i) => `<tr>
+      <td class="main"><div class="flex"><div class="av">${H.initials(c.nome)}</div><div class="grow"><div class="bold">${esc(c.nome)} ${i < 2 && gasto > 0 ? '<span class="badge badge-amber">⭐ Top</span>' : ''}</div><div class="tiny muted">${H.phone(c.whats)}${c.obs ? ' · ' + esc(c.obs) : ''}</div></div></div></td>
+      <td data-label="Cidade" class="small">${esc(c.cidade || '—')}</td>
+      <td data-label="Compras">${vs.length}</td>
+      <td data-label="Total gasto"><span class="price">${money(gasto)}</span></td>
+      <td data-label="Deve">${deve > 0 ? `<span class="badge badge-red">${money(deve)}</span>` : '<span class="badge badge-green">Em dia</span>'}</td>
+      <td><div class="acts"><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${H.wa(c.whats, `Oi, ${c.nome.split(' ')[0]}! Aqui é da House of Cards 💗`)}">${icon('wa')}Conversar</a><button class="btn btn-outline btn-sm" data-ver="${c.id}">Histórico</button></div></td></tr>`).join('');
+  }
+
+  function ver(c) {
+    const { vs, gasto, deve } = stats(c);
+    H.modal({
+      title: esc(c.nome),
+      body: `<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><div class="lbl">Compras</div><div class="val">${vs.length}</div></div><div class="kpi"><div class="lbl">Gasto</div><div class="val" style="font-size:clamp(14px,4vw,18px)">${money(gasto)}</div></div><div class="kpi"><div class="lbl">Deve</div><div class="val" style="font-size:clamp(14px,4vw,18px);color:${deve ? 'var(--red)' : 'var(--green)'}">${money(deve)}</div></div></div>
+        <div class="small muted mb">${H.phone(c.whats)} · ${esc(c.cidade || 'cidade não informada')}${c.obs ? `<br>📝 ${esc(c.obs)}` : ''}</div>
+        <h4>Histórico</h4>${vs.map((v) => `<div class="list-item"><div class="grow"><div class="bold small">#${v.id} · ${H.date(v.data)}</div><div class="tiny muted">${v.itens.map((i) => `${i.qtd}x ${esc(H.produto(i.pid)?.nome || '—')}`).join(', ')}</div></div><div style="text-align:right"><div class="price">${money(H.totalItens(v.itens))}</div>${H.badgePg(v)}</div></div>`).join('') || '<p class="muted small">Nenhuma compra ainda.</p>'}`,
+      foot: `<button class="btn btn-outline" id="nv">${icon('plus')}Nova venda</button><a class="btn btn-wa" target="_blank" rel="noopener" href="${H.wa(c.whats, '')}">${icon('wa')}WhatsApp</a>`,
+      onOpen: (m, close) => { m.querySelector('#nv').onclick = () => { close(); H.novaVenda(render, { clienteId: c.id }); }; }
+    });
+  }
+
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-ver]'); if (b) ver(H.cliente(b.dataset.ver)); });
+  document.getElementById('q').oninput = render;
+  document.getElementById('btnNovo').onclick = () => H.modal({
+    title: 'Novo cliente',
+    body: `<div class="field"><label>Nome</label><input class="input" id="n"></div><div class="row"><div class="field"><label>WhatsApp</label><input class="input" id="w" placeholder="(11) 99999-9999"></div><div class="field"><label>Cidade/UF</label><input class="input" id="ci"></div></div><div class="field"><label>Observações</label><input class="input" id="o" placeholder="Ex.: prefere retirada, coleciona Eevee…"></div>`,
+    foot: `<button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" id="ok">Salvar</button>`,
+    onOpen: (m, close) => { m.querySelector('#ok').onclick = () => { const v = (id) => m.querySelector('#' + id).value.trim(); if (!v('n')) return H.toast('Informe o nome');
+      s.clientes.push({ id: s.seq.cliente++, nome: v('n'), whats: '55' + v('w').replace(/\D/g, ''), cidade: v('ci'), obs: v('o') }); H.save(); close(); render(); H.toast('Cliente cadastrado'); }; }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

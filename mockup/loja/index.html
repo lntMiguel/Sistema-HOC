@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House of Cards · Produtos selados de TCG</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+<link rel="stylesheet" href="../css/loja.css">
+</head>
+<body data-page="index">
+
+<section class="hero">
+  <div class="container">
+    <div>
+      <span class="eyebrow">🎉 Lançamentos e pré-vendas de TCG</span>
+      <h1>A casa para o seu <em>Hobby</em></h1>
+      <p class="lead">Booster box, blisters, decks e coleções especiais dos seus card games favoritos. Tudo lacrado.</p>
+      <div class="cta">
+        <a class="btn btn-primary btn-lg" href="catalogo.html" id="ctaShop"></a>
+        <a class="btn btn-outline btn-lg" href="catalogo.html?f=prevenda">Ver pré-vendas</a>
+      </div>
+      <div class="flex mt small muted" style="gap:18px;flex-wrap:wrap">
+        <span>💬 Atendimento no WhatsApp</span>
+      </div>
+    </div>
+    <div class="hero-art">
+      <div class="circle c2"></div><div class="circle"></div>
+      <img class="main" src="../assets/produtos/treinador-avancado.webp" alt="Coleção Treinador Avançado 30 Anos">
+      <div class="float-card fc1" id="heroEst"></div>
+      <div class="float-card fc2"><span class="price" id="heroPreco"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="perks"><div class="container" id="perks"></div></section>
+
+<section class="section"><div class="container">
+  <div class="section-head"><span class="kicker">Categorias</span><h2>Encontre o seu selado</h2></div>
+  <div class="cats" id="cats"></div>
+</div></section>
+
+<section class="section" style="padding-top:0"><div class="container">
+  <div class="section-head"><span class="kicker">Destaques</span><h2>Novidades na loja</h2><p>Os lançamentos mais procurados da semana</p></div>
+  <div class="grid-prod g4" id="dest"></div>
+  <div class="center mt"><a class="btn btn-outline btn-lg" href="catalogo.html">Ver todos os produtos</a></div>
+</div></section>
+
+<section class="section" style="padding-top:0"><div class="container">
+  <div class="promo">
+    <div class="txt">
+      <span class="badge" style="background:#fff;color:var(--rose-700)">PRÉ-VENDA ABERTA</span>
+      <h2 style="margin-top:12px">Coleção Premium Pikachu 30 Anos</h2>
+      <p>Garanta a sua pagando via Pix agora e receba assim que chegar. Máximo de 1 por CPF, poucas unidades.</p>
+      <div class="count" id="count"></div>
+      <button class="btn btn-lg" style="background:#fff;color:var(--rose-700)" id="reservar">Reservar a minha</button>
+    </div>
+    <div class="art"><img src="../assets/produtos/colecao-poster.png" alt=""></div>
+  </div>
+</div></section>
+
+<section class="section" style="padding-top:0"><div class="container">
+  <div class="section-head"><span class="kicker">Mais vendidos</span><h2>Queridinhos da comunidade</h2></div>
+  <div class="grid-prod g4" id="mais"></div>
+</div></section>
+
+<section class="section" id="sobre" style="padding-top:0"><div class="container">
+  <div class="grid-2 even" style="align-items:center;gap:30px">
+    <div style="background:var(--blush);border-radius:28px;padding:40px;display:grid;place-items:center"><img src="../assets/logo-mark.png" alt="" style="width:min(260px,100%)"></div>
+    <div>
+      <span class="badge badge-rose">Sobre a House of Cards</span>
+      <h2 style="font-size:36px;margin-top:10px">Uma casa para quem ama TCG</h2>
+      <p class="muted">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+      <a class="btn btn-wa" href="#" onclick="HOC.toast('Abriria o grupo de WhatsApp da loja');return false" id="waBtn"></a>
+    </div>
+  </div>
+</div></section>
+
+<section class="section" style="padding-top:0"><div class="container">
+  <div class="section-head"><span class="kicker">@hoc.oficial</span><h2>Siga no Instagram</h2></div>
+  <div class="insta" id="insta"></div>
+</div></section>
+
+<section class="section" style="padding-top:0"><div class="container">
+  <div class="news">
+    <h2 style="font-size:32px">Seja o primeiro a saber dos lançamentos</h2>
+    <p class="muted">Avisamos por e-mail quando abrir pré-venda ou chegar reposição.</p>
+    <form onsubmit="event.preventDefault();HOC.toast('Inscrição feita! 💗');this.reset()"><input class="input" type="email" required placeholder="Seu melhor e-mail"><button class="btn btn-primary">Quero receber</button></form>
+  </div>
+</div></section>
+
+<script src="../js/core.js"></script>
+<script src="../js/loja.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money } = H;
+  document.getElementById('ctaShop').innerHTML = icon('bag') + 'Comprar agora';
+  document.getElementById('waBtn').innerHTML = icon('wa') + 'Entrar no grupo do WhatsApp';
+  document.getElementById('perks').innerHTML = [['truck', 'Envio ou retirada', 'você escolhe na compra'], ['pix', 'Pagamento via Pix', 'QR Code ou copia e cola'], ['box', 'Produtos selados', 'lacrados de fábrica'], ['clock', 'Pré-vendas', 'garanta os lançamentos']]
+    .map(([i, a, b]) => `<div class="perk"><div class="i">${icon(i)}</div><div><strong>${a}</strong><span>${b}</span></div></div>`).join('');
+  const hero = H.produto(1);
+  if (hero) {
+    document.getElementById('heroPreco').textContent = money(hero.preco);
+    document.getElementById('heroEst').textContent = hero.estoque > 0 ? hero.estoque === 1 ? '🔥 Resta 1 unidade' : `🔥 Restam ${hero.estoque} unidades` : 'Esgotado';
+  } else document.querySelectorAll('.float-card').forEach((e) => e.remove());
+  const P = '../assets/produtos/';
+  document.getElementById('cats').innerHTML = [['Booster Box', '', 'Displays com 36 boosters'], ['Elite Trainer Box', P + 'treinador-avancado.webp', 'ETBs e Treinador Avançado'], ['Blister Triplo', P + 'blister-eevee.png', 'Boosters + promo'], ['Coleção Especial', P + 'colecao-poster.png', 'Coleções e boxes premium']]
+    .map(([t, img, d]) => `<a class="cat" href="catalogo.html?tipo=${encodeURIComponent(t)}"><div class="ci">${img ? `<img src="${img}" alt="">` : `<div class="ph-img" style="width:110px;border-radius:16px"><img src="../assets/logo-mark-white.png" alt=""></div>`}</div><strong>${t}</strong><span>${d}</span></a>`).join('');
+  document.getElementById('dest').innerHTML = s.produtos.filter((p) => p.destaque).slice(0, 4).map(H.pcard).join('');
+  const vendidos = (p) => s.vendas.reduce((t, v) => t + v.itens.filter((i) => i.pid === p.id).reduce((n, i) => n + i.qtd, 0), 0);
+  document.getElementById('mais').innerHTML = [...s.produtos].sort((a, b) => vendidos(b) - vendidos(a)).slice(0, 4).map(H.pcard).join('');
+  document.getElementById('insta').innerHTML = ['treinador-avancado.webp', 'blister-eevee.png', 'colecao-poster.png', 'blister-exeggutor.webp', 'blister-eevee.png', 'treinador-avancado.webp'].map((f) => `<div><img src="${P + f}" alt=""></div>`).join('');
+
+  const fim = new Date(); fim.setDate(fim.getDate() + 6); fim.setHours(20, 0, 0, 0);
+  const tick = () => { const d = Math.max(0, fim - new Date()); const u = [Math.floor(d / 864e5), Math.floor(d / 36e5) % 24, Math.floor(d / 6e4) % 60, Math.floor(d / 1e3) % 60];
+    document.getElementById('count').innerHTML = u.map((v, i) => `<div><b>${String(v).padStart(2, '0')}</b><span>${['dias', 'horas', 'min', 'seg'][i]}</span></div>`).join(''); };
+  tick(); setInterval(tick, 1000);
+
+  document.getElementById('reservar').onclick = () => {
+    const pv = s.prevendas.find((p) => p.id === 2) || s.prevendas[0];
+    H.modal({
+      title: 'Reservar na pré-venda',
+      body: `<div class="flex mb"><img src="${P}colecao-poster.png" class="thumb" alt=""><div><strong>${pv.titulo}</strong><div class="small muted">${money(pv.preco)} · previsão ${H.dateLong(pv.previsao)}</div></div></div>
+        <div class="row"><div class="field"><label>Nome</label><input class="input" placeholder="Seu nome"></div><div class="field"><label>CPF</label><input class="input" placeholder="000.000.000-00"></div></div>
+        <div class="field"><label>WhatsApp</label><input class="input" placeholder="(11) 99999-9999"></div>
+        <div class="total-box"><span>Valor da reserva</span><span class="price" style="font-size:20px">${money(pv.preco)}</span></div>
+        <p class="tiny muted mt">Limite de ${pv.limite} por CPF. Você paga o valor integral agora e recebe assim que o produto chegar. <span data-only-tier="2">O Pix é confirmado pela loja.</span><span data-min-tier="3">Pix ou cartão, confirmação automática.</span></p>`,
+      foot: `<button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" data-close onclick="HOC.toast('Reserva feita! Você entrou na lista 🎉')">Reservar e pagar</button>`
+    });
+  };
+})();
+</script>
+</body>
+</html>

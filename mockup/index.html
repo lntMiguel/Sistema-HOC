@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta de Sistema · House of Cards</title>
+<link rel="icon" href="assets/logo-mark.png">
+<link rel="stylesheet" href="css/base.css">
+<style>
+  body { background: var(--cream); }
+  .container { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+  .p-hero { background: radial-gradient(900px 420px at 80% 20%, var(--rose-100), transparent 60%), var(--blush); padding: 40px 0 60px; }
+  .p-hero .container { display: grid; gap: 30px; align-items: center; }
+  @media (min-width: 900px) { .p-hero .container { grid-template-columns: 1.2fr 1fr; } }
+  .p-hero h1 { font-size: clamp(34px, 5.5vw, 56px); margin: 14px 0; }
+  .p-hero h1 em { color: var(--rose); font-style: normal; }
+  .p-hero .lead { font-size: 18px; color: var(--ink-2); max-width: 560px; }
+  .p-hero .logo { justify-self: center; width: min(340px, 70vw); filter: drop-shadow(0 20px 40px rgba(138,48,73,.18)); }
+  .kick { display: inline-block; background: #fff; color: var(--rose-600); font-weight: 800; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; padding: 6px 14px; border-radius: 999px; }
+  section.s { padding: 60px 0; }
+  .s-head { text-align: center; max-width: 680px; margin: 0 auto 34px; }
+  .s-head h2 { font-size: clamp(28px, 4vw, 40px); margin: 8px 0; }
+  .s-head p { color: var(--ink-2); margin: 0; }
+
+  .ba { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .ba { grid-template-columns: 1fr 1fr; } }
+  .ba .col { border-radius: 24px; padding: 26px; }
+  .ba .before { background: #fff; border: 1px solid var(--line); }
+  .ba .after { background: linear-gradient(140deg, var(--rose-700), var(--rose)); color: #fff; }
+  .ba .after h3 { color: #fff; }
+  .ba ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 12px; }
+  .ba li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+  .ba li b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; }
+  .ba .before li b { background: var(--red-100); color: var(--red); }
+  .ba .after li b { background: rgba(255,255,255,.2); color: #fff; }
+
+  .flow { display: grid; gap: 10px; grid-template-columns: 1fr; counter-reset: f; }
+  @media (min-width: 900px) { .flow { grid-template-columns: repeat(6, 1fr); } }
+  .flow div { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; text-align: center; position: relative; box-shadow: var(--shadow); }
+  .flow div::before { counter-increment: f; content: counter(f); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--rose); color: #fff; font-weight: 800; margin: 0 auto 8px; }
+  .flow strong { display: block; font-size: 14px; } .flow span { font-size: 12px; color: var(--ink-2); }
+
+  .tiers { display: grid; gap: 18px; }
+  @media (min-width: 980px) { .tiers { grid-template-columns: repeat(3, 1fr); align-items: stretch; } }
+  .tier { background: #fff; border: 1.5px solid var(--line); border-radius: 26px; padding: 26px 22px; display: flex; flex-direction: column; position: relative; box-shadow: var(--shadow); }
+  .tier.pop { border-color: var(--rose); box-shadow: 0 20px 60px rgba(196,84,109,.22); }
+  .tier .ribbon { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--rose); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px; white-space: nowrap; }
+  .tier .num { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--rose); }
+  .tier h3 { font-size: 28px; margin: 4px 0 6px; }
+  .tier .desc { color: var(--ink-2); font-size: 14px; min-height: 44px; }
+  .tier .inc { background: var(--blush-50); border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 800; color: var(--rose-700); margin: 6px 0 4px; }
+  .tier ul { list-style: none; padding: 0; margin: 14px 0 20px; display: grid; gap: 10px; flex: 1; align-content: start; }
+  .tier li { display: flex; gap: 10px; font-size: 14px; align-items: flex-start; }
+  .tier li .ico { color: var(--green); margin-top: 2px; }
+  .tier li.new .ico { color: var(--rose); }
+  .tier li small { display: block; color: var(--ink-3); font-size: 12px; }
+  .tier .new-tag { font-size: 10px; font-weight: 800; background: var(--rose-100); color: var(--rose-700); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+
+  .cmp { width: 100%; border-collapse: collapse; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); font-size: 14px; }
+  .cmp th, .cmp td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: center; }
+  .cmp th:first-child, .cmp td:first-child { text-align: left; }
+  .cmp thead th { background: var(--ink); color: #fff; font-family: var(--font-head); font-size: 16px; }
+  .cmp thead th.hl { background: var(--rose); }
+  .cmp .grp td { background: var(--blush-50); font-weight: 800; color: var(--rose-700); text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .cmp .y { color: var(--green); font-weight: 800; } .cmp .n { color: var(--ink-3); }
+  .cmp-wrap { overflow-x: auto; border-radius: 20px; }
+  .cmp { min-width: 620px; }
+
+  .demo-cards { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .demo-cards { grid-template-columns: 1fr 1fr; } }
+  .demo-card { border-radius: 26px; padding: 28px; display: flex; flex-direction: column; gap: 12px; color: var(--ink); border: 1.5px solid var(--line); background: #fff; transition: .2s; }
+  .demo-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--rose-300); }
+  .demo-card .ic { width: 54px; height: 54px; border-radius: 16px; background: var(--rose-100); color: var(--rose); display: grid; place-items: center; }
+  .demo-card .ic .ico { width: 28px; height: 28px; }
+  .demo-card h3 { font-size: 24px; margin: 0; }
+  .demo-card p { color: var(--ink-2); margin: 0; }
+  .demo-card .links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .demo-card .links span { background: var(--blush-50); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; color: var(--rose-700); }
+
+  .foot { background: var(--ink); color: #d8c5ca; padding: 30px 0; font-size: 13px; text-align: center; margin-top: 30px; }
+</style>
+</head>
+<body>
+
+<section class="p-hero">
+  <div class="container">
+    <div>
+      <span class="kick">Proposta · Sistema para a loja</span>
+      <h1>Menos planilha e enquete, <em>mais tempo vendendo</em>.</h1>
+      <p class="lead">Três caminhos para organizar estoque, pré-vendas, cobranças e divulgação da <strong>House of Cards</strong>.</p>
+      <div class="flex wrap mt" style="gap:10px">
+        <a class="btn btn-primary btn-lg" href="#planos">Ver os planos</a>
+        <a class="btn btn-outline btn-lg" href="#demo">Testar a demonstração</a>
+      </div>
+    </div>
+    <img class="logo" src="assets/logo-mark.png" alt="House of Cards">
+  </div>
+</section>
+
+<section class="s">
+  <div class="container">
+    <div class="s-head"><span class="kick" style="background:var(--rose-100)">O dia a dia</span><h2>Como é hoje e como pode ficar</h2></div>
+    <div class="ba">
+      <div class="col before">
+        <h3>Hoje</h3>
+        <ul>
+          <li><b>✕</b>Enquete no grupo para saber quem quer cada produto, e conferir nome por nome depois</li>
+          <li><b>✕</b>Planilha manual para lembrar quem comprou, quanto pagou e o que falta enviar</li>
+          <li><b>✕</b>Cobrar e avisar o envio de cada cliente digitando a mensagem de novo</li>
+          <li><b>✕</b>Montar arte de divulgação em outro aplicativo para cada produto</li>
+          <li><b>✕</b>Estoque "de cabeça": difícil saber o que acabou e quanto se lucrou</li>
+        </ul>
+      </div>
+      <div class="col after">
+        <h3>Com o sistema</h3>
+        <ul>
+          <li><b>✓</b>Pré-venda com lista de reservas, pagamento e limite por pessoa, que vira venda com um clique</li>
+          <li><b>✓</b>Cada venda já tem o WhatsApp do cliente, o status do pagamento e o do envio</li>
+          <li><b>✓</b><span>Cobrança pronta com <strong>Pix copia e cola já com o valor</strong>, enviada em um toque</span></li>
+          <li><b>✓</b>Arte com a logo e as cores da loja gerada na hora, a partir da foto do produto</li>
+          <li><b>✓</b>Painel com o que foi vendido, o que falta receber, o lucro e o estoque baixo</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" style="padding-top:0">
+  <div class="container">
+    <div class="s-head"><span class="kick" style="background:var(--rose-100)">Fluxo de uma pré-venda</span><h2>Do anúncio à entrega, num só lugar</h2></div>
+    <div class="flow">
+      <div><strong>Cria a pré-venda</strong><span>preço, limite e unidades</span></div>
+      <div><strong>Divulga no grupo</strong><span>arte + mensagem com a lista</span></div>
+      <div><strong>Anota as reservas</strong><span>ou o cliente reserva pelo site</span></div>
+      <div><strong>Cobra em 1 toque</strong><span>Pix com o valor integral</span></div>
+      <div><strong>Produto chegou</strong><span>reservas viram vendas</span></div>
+      <div><strong>Avisa o envio</strong><span>rastreio direto no WhatsApp</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="planos" style="padding-top:0">
+  <div class="container">
+    <div class="s-head"><span class="kick" style="background:var(--rose-100)">Planos</span><h2>Três caminhos para a loja</h2><p>Cada plano inclui tudo do anterior. Dá para começar pelo Tier 1 e evoluir depois sem perder nada.</p></div>
+    <div class="tiers" id="tiers"></div>
+  </div>
+</section>
+
+<section class="s" style="padding-top:0">
+  <div class="container">
+    <div class="s-head"><span class="kick" style="background:var(--rose-100)">Comparativo</span><h2>O que cada plano inclui</h2></div>
+    <div class="cmp-wrap"><table class="cmp" id="cmp"></table></div>
+  </div>
+</section>
+
+<section class="s" id="demo" style="padding-top:0">
+  <div class="container">
+    <div class="s-head"><span class="kick" style="background:var(--rose-100)">Demonstração</span><h2>Teste como se fosse a sua loja</h2><p>Os dados são de exemplo e ficam só neste navegador. No topo de cada tela dá para alternar entre <strong>Tier 1, 2 e 3</strong> e ver o que muda.</p></div>
+    <div class="demo-cards">
+      <a class="demo-card" href="admin/dashboard.html">
+        <div class="ic" id="ic1"></div>
+        <h3>Painel da loja</h3>
+        <p>O que o dono usa no dia a dia, pensado para o celular.</p>
+        <div class="links"><span>Início</span><span>Estoque</span><span>Pré-vendas</span><span>Vendas</span><span>Clientes</span><span>Gerar arte</span><span>Mensagem do grupo</span><span>Importar planilha</span></div>
+        <span class="btn btn-primary" style="align-self:flex-start">Abrir painel →</span>
+      </a>
+      <a class="demo-card" href="loja/index.html">
+        <div class="ic" id="ic2"></div>
+        <h3>Loja online <span class="tier-tag">T2/T3</span></h3>
+        <p>O que o cliente vê: vitrine, pré-vendas, carrinho, Pix e acompanhamento do pedido.</p>
+        <div class="links"><span>Vitrine</span><span>Catálogo com filtros</span><span>Produto</span><span>Carrinho e cupom</span><span>Pix / Cartão</span><span>Frete</span><span>Minha conta</span></div>
+        <span class="btn btn-primary" style="align-self:flex-start">Abrir loja →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer class="foot"><div class="container">Mockup ilustrativo feito para apresentação à House of Cards. Telas, textos e dados são exemplos e podem ser ajustados no projeto final.</div></footer>
+
+<script src="js/core.js"></script>
+<script>
+(function () {
+  const { icon } = HOC;
+  document.getElementById('ic1').innerHTML = icon('chart');
+  document.getElementById('ic2').innerHTML = icon('store');
+  const T = [
+    { n: 'Tier 1', t: 'Gestão', d: 'Organiza o que já acontece no WhatsApp: estoque, vendas, cobranças e divulgação.', inc: '',
+      f: [['Controle de estoque de produtos selados', 'tipo, coleção, idioma, custo, preço, estoque mínimo'], ['Cadastro de vendas manual', 'baixa no estoque automática'], ['Clientes com WhatsApp salvo', 'histórico e quanto cada um deve'], ['Cobrança e aviso de envio prontos', 'abre o WhatsApp com a mensagem'], ['Gerador de arte com a logo da loja', 'foto do produto + cores HOC, quadrado ou story'], ['Mensagem pronta do grupo', 'produtos disponíveis, quantidades e valores'],
+        ['Pré-venda e lista de reservas', 'substitui a enquete: pagamento, limite e conversão em venda', 1], ['Pix copia e cola com valor', 'gerado no sistema, sem taxa', 1], ['Pagamento parcial nas vendas', 'controle do que falta receber', 1], ['Painel de lucro por produto', 'custo × venda, vendido no mês', 1], ['Importação da planilha atual', 'não perde nada do histórico', 1]] },
+    { n: 'Tier 2', t: 'Loja Online', d: 'Os clientes compram e reservam sozinhos pelo site, 24h por dia.', inc: 'Tudo do Tier 1, mais:', pop: true,
+      f: [['Loja online com a identidade da HOC', 'vitrine, catálogo com filtros e página do produto'], ['Conta do cliente', 'cadastro, meus pedidos, endereços'], ['Pix com QR Code e comprovante', 'a loja confirma no painel com um clique'], ['Frete por tabela fixa ou retirada', 'sem depender de integração'],
+        ['Login com Google', '', 1], ['Avise-me quando chegar', 'lista de interessados por produto', 1], ['Pré-venda online com limite por CPF', 'reserva e pagamento direto pelo site', 1], ['Cupons de desconto', '', 1], ['E-mail automático de status do pedido', '', 1], ['Termos de uso e LGPD', 'baixar/excluir dados do cliente', 1]] },
+    { n: 'Tier 3', t: 'Loja Completa', d: 'Pagamento e frete automáticos: menos conferência manual, mais escala.', inc: 'Tudo do Tier 1 e 2, mais:',
+      f: [['Pagamento integrado (Mercado Pago ou Asaas)', 'Pix confirmado na hora + cartão em até 3x'], ['Frete integrado com Melhor Envio', 'cotação pelo CEP, PAC/SEDEX/Jadlog'], ['Etiqueta de envio em um clique', 'rastreio enviado ao cliente automaticamente'], ['Conciliação e estornos', 'o que entrou, taxas e devoluções', 1]] }
+  ];
+  document.getElementById('tiers').innerHTML = T.map((x) => `<div class="tier ${x.pop ? 'pop' : ''}">${x.pop ? '<span class="ribbon">Mais indicado para começar a vender online</span>' : ''}
+    <span class="num">${x.n}</span><h3>${x.t}</h3><p class="desc">${x.d}</p>${x.inc ? `<div class="inc">${x.inc}</div>` : ''}
+    <ul>${x.f.map(([a, b]) => `<li>${icon('check')}<div>${a}${b ? `<small>${b}</small>` : ''}</div></li>`).join('')}</ul>
+    <a class="btn ${x.pop ? 'btn-primary' : 'btn-outline'} btn-block" href="${x.n === 'Tier 1' ? 'admin/dashboard.html' : 'loja/index.html'}" onclick="HOC.setTier('${x.n.slice(-1)}')">Ver ${x.n} na demo</a></div>`).join('');
+
+  const rows = [
+    ['Gestão'], ['Estoque de selados com custo e margem', 1, 1, 1], ['Vendas manuais + clientes com WhatsApp', 1, 1, 1], ['Pré-venda / lista de reservas', 1, 1, 1], ['Cobrança com Pix copia e cola', 1, 1, 1], ['Gerador de arte e mensagem do grupo', 1, 1, 1], ['Painel de vendas, lucro e a receber', 1, 1, 1], ['Importação da planilha', 1, 1, 1],
+    ['Loja online'], ['Vitrine, catálogo e carrinho', 0, 1, 1], ['Conta do cliente + login Google', 0, 1, 1], ['Pré-venda e avise-me pelo site', 0, 1, 1], ['Cupons e e-mails automáticos', 0, 1, 1],
+    ['Pagamento e frete'], ['Pix', 'manual', 'QR + comprovante', 'automático'], ['Cartão de crédito', 0, 0, 1], ['Frete', 'combinado', 'tabela fixa', 'Melhor Envio'], ['Etiqueta e rastreio automáticos', 0, 0, 1]
+  ];
+  const cell = (v) => v === 1 ? '<span class="y">✓</span>' : v === 0 ? '<span class="n">—</span>' : `<span class="small">${v}</span>`;
+  document.getElementById('cmp').innerHTML = `<thead><tr><th></th><th>Tier 1<br><span style="font-family:var(--font-body);font-size:12px;font-weight:600">Gestão</span></th><th class="hl">Tier 2<br><span style="font-family:var(--font-body);font-size:12px;font-weight:600">Loja Online</span></th><th>Tier 3<br><span style="font-family:var(--font-body);font-size:12px;font-weight:600">Loja Completa</span></th></tr></thead><tbody>` +
+    rows.map((r) => r.length === 1 ? `<tr class="grp"><td colspan="4">${r[0]}</td></tr>` : `<tr><td>${r[0]}</td>${r.slice(1).map((v) => `<td>${cell(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+})();
+</script>
+</body>
+</html>

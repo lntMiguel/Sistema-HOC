@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produtos · House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+<link rel="stylesheet" href="../css/loja.css">
+</head>
+<body data-page="catalogo">
+<section class="page-banner"><div class="container"><h1 id="ttl">Todos os produtos</h1><div class="crumbs"><a href="index.html">Início</a> / Produtos</div></div></section>
+
+<div class="container">
+  <div class="shop">
+    <aside class="filters" id="filters">
+      <div class="grp"><h4>Buscar</h4><input class="input" id="q" placeholder="Nome do produto…"></div>
+      <div class="grp"><h4>Tipo de produto</h4><div id="fTipo"></div></div>
+      <div class="grp"><h4>Coleção</h4><div id="fCol"></div></div>
+      <div class="grp"><h4>Preço até <span id="pmaxv" class="price"></span></h4><input type="range" id="pmax" min="30" max="1000" step="10" value="1000"></div>
+      <div class="grp"><h4>Disponibilidade</h4><label><input type="checkbox" id="soEst"> Só em estoque</label></div>
+      <button class="btn btn-ghost btn-sm" id="clr">Limpar filtros</button>
+    </aside>
+    <div>
+      <div id="pvBox"></div>
+      <div class="shop-bar">
+        <span class="small muted" id="cnt"></span>
+        <div class="flex">
+          <button class="btn btn-outline btn-sm" id="fBtn" style="display:none"></button>
+          <select class="select" id="ord" style="width:auto;border-radius:999px;padding:8px 14px"><option value="dest">Destaques</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option><option value="nome">A–Z</option></select>
+        </div>
+      </div>
+      <div class="grid-prod" id="grid"></div>
+      <p class="center muted hidden" id="empty" style="padding:40px">Nenhum produto com esses filtros.</p>
+    </div>
+  </div>
+</div>
+
+<script src="../js/core.js"></script>
+<script src="../js/loja.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  const $ = (id) => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  $('fTipo').innerHTML = H.TIPOS.map((t) => `<label><input type="checkbox" value="${t}" ${qs.get('tipo') === t ? 'checked' : ''}> ${t}</label>`).join('');
+  $('fCol').innerHTML = H.COLECOES.map((t) => `<label><input type="checkbox" value="${t}"> ${t}</label>`).join('');
+  if (matchMedia('(max-width: 959px)').matches) { $('fBtn').style.display = ''; $('fBtn').innerHTML = icon('menu') + 'Filtros'; $('fBtn').onclick = () => $('filters').classList.toggle('open'); }
+
+  if (qs.get('f') === 'prevenda') {
+    $('ttl').textContent = 'Pré-vendas';
+    $('pvBox').innerHTML = s.prevendas.filter((p) => p.status === 'aberta').map((p) => { const r = p.reservas.reduce((t, x) => t + x.qtd, 0); return `
+      <div class="card card-pad mb flex wrap" style="gap:16px"><div class="ph-img" style="width:90px;border-radius:16px"><img src="../assets/logo-mark-white.png" alt=""></div>
+        <div class="grow"><span class="badge badge-rose">PRÉ-VENDA</span><h3 style="margin:6px 0 4px">${esc(p.titulo)}</h3><div class="small muted">Chega em ${H.dateLong(p.previsao)} · máx. ${p.limite} por CPF · restam ${p.vagas - r} unidades</div>
+        <div class="pv-progress"><i style="width:${r / p.vagas * 100}%"></i></div></div>
+        <div style="text-align:right"><div class="price" style="font-size:24px">${money(p.preco)}</div><div class="tiny muted">pagamento na reserva</div><button class="btn btn-primary btn-sm mt" onclick="HOC.toast('Reserva feita! Você entrou na lista 🎉')">Reservar</button></div></div>`; }).join('') + '<h3 class="mt mb">Disponíveis agora</h3>';
+  }
+
+  function render() {
+    const tipos = [...document.querySelectorAll('#fTipo input:checked')].map((i) => i.value);
+    const cols = [...document.querySelectorAll('#fCol input:checked')].map((i) => i.value);
+    const q = $('q').value.toLowerCase(), pmax = +$('pmax').value;
+    $('pmaxv').textContent = money(pmax);
+    let list = s.produtos.filter((p) => (!tipos.length || tipos.includes(p.tipo)) && (!cols.length || cols.includes(p.colecao)) && (!q || p.nome.toLowerCase().includes(q)) && p.preco <= pmax && (!$('soEst').checked || p.estoque > 0));
+    const o = $('ord').value;
+    list.sort((a, b) => (a.estoque <= 0) - (b.estoque <= 0) || (o === 'menor' ? a.preco - b.preco : o === 'maior' ? b.preco - a.preco : o === 'nome' ? a.nome.localeCompare(b.nome) : b.destaque - a.destaque));
+    $('grid').innerHTML = list.map(H.pcard).join('');
+    $('cnt').textContent = `${list.length} produto${list.length === 1 ? '' : 's'}`;
+    $('empty').classList.toggle('hidden', list.length > 0);
+  }
+  $('filters').addEventListener('input', render); $('filters').addEventListener('change', render); $('ord').onchange = render;
+  $('clr').onclick = () => { document.querySelectorAll('#filters input[type=checkbox]').forEach((i) => i.checked = false); $('q').value = ''; $('pmax').value = 1000; render(); };
+  render();
+})();
+</script>
+</body>
+</html>

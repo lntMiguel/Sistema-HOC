@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos do site · Painel House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+<style>
+  .receipt { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; font-size: 13px; max-width: 300px; margin: 0 auto; box-shadow: var(--shadow); }
+  .receipt .ok { width: 44px; height: 44px; border-radius: 50%; background: #e3f7ec; color: #1a9f53; display: grid; place-items: center; margin: 0 auto 8px; }
+  .receipt dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 10px 0 0; }
+  .receipt dt { color: var(--ink-3); } .receipt dd { margin: 0; text-align: right; font-weight: 700; }
+  .label-me { border: 2px dashed var(--ink); border-radius: 10px; padding: 14px; font-family: monospace; font-size: 12px; background: #fff; }
+  .lock { text-align: center; padding: 60px 20px; }
+</style>
+</head>
+<body data-page="pedidos">
+<main class="a-main">
+  <div class="page-head">
+    <div><h1>Pedidos do site <span class="tier-tag">T2</span></h1><p>Pedidos feitos pelos clientes na loja online.</p></div>
+  </div>
+
+  <div class="panel lock" data-only-tier="1" id="lock"></div>
+
+  <div data-min-tier="2">
+    <div class="demo-note" data-only-tier="2" id="n2"></div>
+    <div class="demo-note" data-min-tier="3" id="n3"></div>
+    <div class="chips mb" id="chips"></div>
+    <div class="panel" style="overflow:hidden">
+      <table class="tbl">
+        <thead><tr><th>Pedido</th><th>Itens</th><th>Total</th><th>Pagamento</th><th>Entrega</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="../js/core.js"></script>
+<script src="../js/admin.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  const $ = (id) => document.getElementById(id);
+  $('lock').innerHTML = `<div style="font-size:44px">🔒</div><h2>Disponível a partir do Tier 2</h2><p class="muted">Com a loja online, os pedidos dos clientes caem aqui automaticamente.</p><button class="btn btn-primary" onclick="HOC.setTier('2')">Ver como fica no Tier 2</button>`;
+  $('n2').innerHTML = icon('pix') + '<div><strong>Tier 2, Pix com confirmação manual:</strong> o cliente paga pelo QR Code e envia o comprovante pelo site. Você confere no app do banco e clica em <em>Confirmar</em>. O estoque baixa e o cliente recebe um e-mail.</div>';
+  $('n3').innerHTML = icon('check') + '<div><strong>Tier 3, tudo automático:</strong> o gateway (Mercado Pago/Asaas) confirma Pix e cartão sozinho, e a etiqueta do Melhor Envio sai com um clique, já com o rastreio.</div>';
+  let f = 'todos';
+  const ST = { aguardando: ['Aguardando Pix', 'gray'], comprovante: ['Conferir comprovante', 'amber'], pago: ['Pago · separar', 'green'], enviado: ['Enviado', 'blue'] };
+  const PG = { 'pix-manual': 'Pix (manual)', 'pix-auto': 'Pix automático', cartao: 'Cartão 3x' };
+
+  function render() {
+    const t3 = H.getTier() === '3';
+    $('chips').innerHTML = [['todos', 'Todos'], ['comprovante', 'Conferir Pix'], ['pago', 'Para enviar'], ['enviado', 'Enviados']].map(([k, t]) => `<button class="chip ${k === f ? 'active' : ''}" data-f="${k}">${t}</button>`).join('');
+    const list = s.pedidos.filter((p) => f === 'todos' || p.status === f);
+    $('tbody').innerHTML = list.map((p) => `<tr>
+      <td class="main"><div class="flex"><div class="av">${H.initials(p.nome)}</div><div class="grow"><div class="bold">${esc(p.nome)}</div><div class="tiny muted">${p.id} · ${H.date(p.data)} · ${esc(p.email)}</div></div></div></td>
+      <td data-label="Itens" class="small">${p.itens.map((i) => `${i.qtd}x ${esc(H.produto(i.pid)?.nome || '—')}`).join('<br>')}</td>
+      <td data-label="Total"><span class="price">${money(H.totalItens(p.itens) + p.frete)}</span><div class="tiny muted">frete ${p.frete ? money(p.frete) : 'grátis'}</div></td>
+      <td data-label="Pagamento"><span class="badge badge-${ST[p.status][1]}">${ST[p.status][0]}</span><div class="tiny muted">${t3 && p.pagamento === 'pix-manual' ? 'Pix automático' : PG[p.pagamento]}</div></td>
+      <td data-label="Entrega" class="small">${esc(p.entrega)}${p.rastreio ? `<div class="tiny muted">${p.rastreio}</div>` : ''}</td>
+      <td><div class="acts">
+        ${p.status === 'comprovante' ? `<button class="btn btn-primary btn-sm" data-conf="${p.id}">${icon('check')}Conferir Pix</button>` : ''}
+        ${p.status === 'aguardando' ? `<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${H.wa(p.whats, `Oi, ${p.nome.split(' ')[0]}! Vi seu pedido ${p.id} na loja da House of Cards 💗 Ficou alguma dúvida no pagamento via Pix?`)}">${icon('wa')}Lembrar</a>` : ''}
+        ${p.status === 'pago' ? `<button class="btn btn-outline btn-sm" data-env="${p.id}">${icon('truck')}${t3 ? 'Gerar etiqueta' : 'Informar envio'}</button>` : ''}
+      </div></td></tr>`).join('');
+  }
+  const ped = (id) => s.pedidos.find((p) => p.id === id);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.f) { f = b.dataset.f; render(); }
+    if (b.dataset.conf) { const p = ped(b.dataset.conf); const tot = H.totalItens(p.itens) + p.frete;
+      H.modal({ title: `Comprovante · ${p.id}`, body: `<div class="receipt"><div class="ok">${icon('check')}</div><div class="center bold">Pix enviado</div><div class="center price" style="font-size:24px">${money(tot)}</div>
+        <dl><dt>De</dt><dd>${esc(p.nome)}</dd><dt>Para</dt><dd>House of Cards</dd><dt>Data</dt><dd>${new Date(p.data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</dd><dt>ID</dt><dd style="font-size:11px">E1234567820261123${p.id.slice(-4)}</dd></dl></div>
+        <p class="small muted center mt">Confira se o valor de <strong>${money(tot)}</strong> entrou no app do banco antes de confirmar.</p>`,
+        foot: `<button class="btn btn-ghost" id="rec">Recusar</button><button class="btn btn-primary" id="ok">${icon('check')}Confirmar pagamento</button>`,
+        onOpen: (m, close) => { m.querySelector('#ok').onclick = () => { p.status = 'pago'; p.itens.forEach((i) => { const pr = H.produto(i.pid); if (pr) pr.estoque = Math.max(0, pr.estoque - i.qtd); }); H.save(); close(); render(); H.toast('Pagamento confirmado. O cliente recebeu um e-mail.'); };
+          m.querySelector('#rec').onclick = () => { p.status = 'aguardando'; H.save(); close(); render(); H.toast('Comprovante recusado. O cliente foi avisado.'); }; } }); }
+    if (b.dataset.env) { const p = ped(b.dataset.env); const t3 = H.getTier() === '3';
+      H.modal({ title: t3 ? 'Etiqueta Melhor Envio' : 'Informar envio', body: t3
+        ? `<div class="label-me"><strong>REMETENTE:</strong> House of Cards<br><strong>DESTINATÁRIO:</strong> ${esc(p.nome)}<br>Serviço: ${esc(p.entrega)} · Peso 0,6 kg · 30x20x10<br><br><div style="font-size:26px;letter-spacing:4px;text-align:center">||||| |||| ||| |||||</div><div class="center">QB${Math.floor(Math.random() * 1e9)}BR</div></div><p class="small muted mt">Etiqueta paga com o saldo do Melhor Envio. O rastreio é enviado ao cliente automaticamente.</p>`
+        : `<div class="field"><label>Código de rastreio</label><input class="input" id="rt" placeholder="QB123456789BR"></div><p class="small muted">O cliente recebe um e-mail com o código.</p>`,
+        foot: `<button class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" id="ok">${t3 ? icon('download') + 'Imprimir etiqueta' : icon('check') + 'Salvar'}</button>`,
+        onOpen: (m, close) => { m.querySelector('#ok').onclick = () => { p.status = 'enviado'; p.rastreio = t3 ? 'QB' + Math.floor(Math.random() * 1e9) + 'BR' : (m.querySelector('#rt').value || '—'); H.save(); close(); render(); H.toast('Pedido marcado como enviado'); }; } }); }
+  });
+  document.addEventListener('tierchange', render);
+  render();
+})();
+</script>
+</body>
+</html>

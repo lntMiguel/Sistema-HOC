@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produto · House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+<link rel="stylesheet" href="../css/loja.css">
+</head>
+<body data-page="produto">
+<div class="container">
+  <div class="crumbs" style="padding-top:20px" id="crumbs"></div>
+  <div class="pdp" id="pdp"></div>
+  <div class="section-head" style="margin-top:20px"><h2>Você também pode gostar</h2></div>
+  <div class="grid-prod g4" id="rel"></div>
+</div>
+
+<script src="../js/core.js"></script>
+<script src="../js/loja.js"></script>
+<script>
+(function () {
+  const H = HOC, s = H.state, { icon, money, esc } = H;
+  const p = H.produto(new URLSearchParams(location.search).get('id')) || s.produtos[0];
+  const out = p.estoque <= 0;
+  document.title = p.nome + ' · House of Cards';
+  document.getElementById('crumbs').innerHTML = `<a href="index.html">Início</a> / <a href="catalogo.html?tipo=${encodeURIComponent(p.tipo)}">${esc(p.tipo)}</a> / ${esc(p.nome)}`;
+
+  document.getElementById('pdp').innerHTML = `
+    <div class="gallery"><div class="main">${H.productImg(p)}</div>
+      <div class="thumbs">${[0, 1, 2].map((i) => `<div class="${i === 0 ? 'active' : ''}">${p.img ? `<img src="${p.img}" alt="" style="${i ? 'opacity:.6' : ''}">` : ''}</div>`).join('')}</div></div>
+    <div>
+      <span class="badge badge-rose">${esc(p.tipo)}</span> <span class="badge badge-gray">${esc(p.colecao)} · ${p.idioma}</span>
+      <h1 style="margin-top:12px">${esc(p.nome)}</h1>
+      <div class="flex" style="align-items:baseline;flex-wrap:wrap"><span class="bigprice">${money(p.preco)}</span><span class="badge badge-green">no Pix</span></div>
+      <div class="small muted" data-min-tier="3">ou 3x de ${money(p.preco / 3)} no cartão</div>
+      <p class="muted mt">${esc(p.descricao)}</p>
+      ${out ? `<div class="card card-pad" style="box-shadow:none;background:var(--blush-50)"><strong>Esgotado no momento</strong><p class="small muted mb-0">Deixe seu e-mail e avisamos quando voltar.</p>
+          <div class="flex mt"><input class="input" placeholder="seu@email.com"><button class="btn btn-primary" onclick="HOC.toast('Avisaremos você 💗')">${icon('bell')}Avise-me</button></div></div>`
+      : `<div class="small bold" style="color:${p.estoque <= 3 ? 'var(--amber)' : 'var(--green)'};margin:8px 0">${p.estoque <= 3 ? `🔥 Só ${p.estoque} em estoque` : '✔ Em estoque'}</div>
+        <div class="flex wrap" style="gap:10px">
+          <div class="qty"><button id="mn">−</button><input id="qt" value="1" inputmode="numeric"><button id="pl">+</button></div>
+          <button class="btn btn-primary btn-lg grow" id="add">${icon('cart')}Adicionar ao carrinho</button>
+        </div>
+        <button class="btn btn-dark btn-lg btn-block mt" id="buy">Comprar agora</button>`}
+      <ul class="info-list">
+        <li>${icon('box')}Produto lacrado</li>
+        <li>${icon('pix')}<span data-only-tier="2">Pix com confirmação pela loja</span><span data-min-tier="3">Pix confirmado na hora ou cartão em até 3x</span><span data-only-tier="1">Pix</span></li>
+      </ul>
+      <div class="ship-calc">
+        <strong class="small">${icon('truck')} Calcular frete</strong>
+        <div data-max-t2>
+          <div class="flex mt" data-only-tier="2"><select class="select" id="reg"><option value="">Escolha sua região…</option><option value="25">Sudeste: R$ 25,00</option><option value="32">Sul: R$ 32,00</option><option value="38">Centro-Oeste: R$ 38,00</option><option value="45">Nordeste: R$ 45,00</option><option value="52">Norte: R$ 52,00</option></select></div>
+          <p class="tiny muted mb-0 mt" data-only-tier="2">Frete por tabela fixa (Tier 2).</p>
+        </div>
+        <div data-min-tier="3">
+          <div class="flex mt"><input class="input" id="cep" placeholder="Digite seu CEP" maxlength="9"><button class="btn btn-outline" id="calc">Calcular</button></div>
+          <div id="opts" class="mt"></div>
+        </div>
+      </div>
+    </div>`;
+
+  if (!out) {
+    const qt = document.getElementById('qt');
+    document.getElementById('mn').onclick = () => qt.value = Math.max(1, +qt.value - 1);
+    document.getElementById('pl').onclick = () => qt.value = Math.min(p.estoque, +qt.value + 1);
+    document.getElementById('add').onclick = () => H.cart.add(p.id, +qt.value || 1);
+    document.getElementById('buy').onclick = () => { H.cart.add(p.id, +qt.value || 1); location.href = 'carrinho.html'; };
+  }
+  const calc = document.getElementById('calc');
+  calc.onclick = () => {
+    const c = document.getElementById('cep').value.replace(/\D/g, '');
+    if (c.length !== 8) return H.toast('Digite um CEP válido');
+    const f = (+c[0] + 3) * 3.1;
+    document.getElementById('opts').innerHTML = '<div class="tiny muted mb">Cotação via Melhor Envio</div>' + [['PAC', 18 + f, '6 a 9 dias úteis'], ['SEDEX', 29 + f * 1.4, '2 a 4 dias úteis'], ['Jadlog .Package', 21 + f * 1.1, '4 a 6 dias úteis']]
+      .map(([n, v, d]) => `<div class="ship-opt"><span><strong>${n}</strong> · <span class="muted">${d}</span></span><strong>${money(v)}</strong></div>`).join('');
+  };
+  document.getElementById('rel').innerHTML = s.produtos.filter((x) => x.id !== p.id && x.estoque > 0).slice(0, 4).map(H.pcard).join('');
+})();
+</script>
+</body>
+</html>

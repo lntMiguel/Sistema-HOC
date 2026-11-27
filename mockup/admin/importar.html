@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar planilha · Painel House of Cards</title>
+<link rel="icon" href="../assets/logo-mark.png">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body data-page="importar">
+<main class="a-main" style="max-width:900px">
+  <div class="page-head">
+    <div><h1>Importar planilha</h1><p>Traga a planilha atual de compradores para o sistema sem redigitar nada.</p></div>
+  </div>
+
+  <div class="panel panel-body" id="step1">
+    <label class="dropzone" style="display:block;padding:40px 20px"><span id="icU"></span><br><strong style="font-size:16px">Escolha a planilha (.xlsx ou .csv)</strong><br><span class="small muted">ou toque em "usar exemplo" para ver como funciona</span><input type="file" accept=".csv,.xlsx" id="file" hidden></label>
+    <div class="center mt"><button class="btn btn-outline" id="ex">Usar planilha de exemplo</button></div>
+  </div>
+
+  <div class="hidden" id="step2">
+    <div class="panel mb">
+      <div class="panel-head"><h3>1. Confira as colunas</h3><span class="badge badge-green" id="found"></span></div>
+      <div class="panel-body"><div class="row" id="map"></div></div>
+    </div>
+    <div class="panel mb" style="overflow:hidden">
+      <div class="panel-head"><h3>2. Prévia</h3><span class="small muted">primeiras linhas</span></div>
+      <table class="tbl"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Produto</th><th>Qtd</th><th>Valor</th><th>Pago?</th></tr></thead><tbody id="prev"></tbody></table>
+    </div>
+    <div class="demo-note" id="sum"></div>
+    <div class="flex" style="justify-content:flex-end"><button class="btn btn-ghost" id="back">Voltar</button><button class="btn btn-primary btn-lg" id="go"></button></div>
+  </div>
+</main>
+
+<script src="../js/core.js"></script>
+<script src="../js/admin.js"></script>
+<script>
+(function () {
+  const H = HOC, { icon, esc } = H;
+  const $ = (id) => document.getElementById(id);
+  $('icU').outerHTML = icon('upload', 'ico" style="width:34px;height:34px');
+  $('go').innerHTML = icon('check') + 'Importar 12 registros';
+  const rows = [
+    ['Lucas A.', '(11) 98765-4321', 'ETB 30 Anos', 1, 'R$ 549,90', 'sim'],
+    ['Mari Costa', '(11) 97654-3210', 'Box Mega Evolução', 1, 'R$ 899,90', 'sim'],
+    ['Rafael', '(21) 99887-7665', 'Coleção Pôster', 1, 'R$ 199,90', 'não'],
+    ['Pedro H', '(31) 99112-2334', 'Blister Eevee', 3, 'R$ 299,70', 'metade'],
+    ['Bia Souza', '(11) 96543-2109', 'Lata Pikachu', 1, 'R$ 149,90', 'sim'],
+    ['Gabriel R.', '(41) 99334-4556', 'Booster avulso', 10, 'R$ 279,00', 'sim']
+  ];
+  const cols = [['Nome do cliente', 'A · "Nome"'], ['WhatsApp', 'B · "Telefone"'], ['Produto', 'C · "Produto"'], ['Quantidade', 'D · "Qtd"'], ['Valor', 'E · "Valor"'], ['Status de pagamento', 'F · "Pagou?"']];
+  function show() {
+    $('step1').classList.add('hidden'); $('step2').classList.remove('hidden');
+    $('found').textContent = '6 de 6 colunas reconhecidas';
+    $('map').innerHTML = cols.map(([a, b]) => `<div class="field"><label>${a}</label><select class="select"><option>${b}</option></select></div>`).join('');
+    $('prev').innerHTML = rows.map((r) => `<tr><td class="main bold">${esc(r[0])}</td><td data-label="WhatsApp">${r[1]}</td><td data-label="Produto">${esc(r[2])}</td><td data-label="Qtd">${r[3]}</td><td data-label="Valor">${r[4]}</td><td data-label="Pago?">${r[5] === 'sim' ? '<span class="badge badge-green">Pago</span>' : r[5] === 'não' ? '<span class="badge badge-red">A receber</span>' : '<span class="badge badge-amber">Parcial</span>'}</td></tr>`).join('');
+    $('sum').innerHTML = icon('check') + '<div>Encontramos <strong>7 clientes</strong> (2 já estavam cadastrados e serão unificados pelo WhatsApp), <strong>12 vendas</strong> e <strong>R$ 449,75 a receber</strong>. Os nomes de produto parecidos são ligados ao estoque automaticamente.</div>';
+  }
+  $('ex').onclick = show;
+  $('file').onchange = show;
+  $('back').onclick = () => { $('step2').classList.add('hidden'); $('step1').classList.remove('hidden'); };
+  $('go').onclick = () => { H.toast('Planilha importada! (simulação)'); setTimeout(() => location.href = 'clientes.html', 1000); };
+})();
+</script>
+</body>
+</html>
