@@ -86,6 +86,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   width: 100%; padding: 11px 14px; border: 1.5px solid var(--line); border-radius: var(--radius-sm);
   background: #fff; outline: none; transition: border-color .15s, box-shadow .15s;
 }
+/* iPhone dá zoom ao focar campos com fonte < 16px */
+@media (max-width: 767px) { input, select, textarea { font-size: 16px; } }
 .input:focus, .select:focus, .textarea:focus { border-color: var(--rose-300); box-shadow: 0 0 0 4px var(--rose-100); }
 .textarea { resize: vertical; min-height: 90px; }
 .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }

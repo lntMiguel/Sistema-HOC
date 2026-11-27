@@ -74,6 +74,14 @@
   .cmp .y { color: var(--green); font-weight: 800; } .cmp .n { color: var(--ink-3); }
   .cmp-wrap { overflow-x: auto; border-radius: 20px; }
   .cmp { min-width: 620px; }
+  @media (max-width: 640px) {
+    .cmp { min-width: 0; font-size: 13px; table-layout: fixed; }
+    .cmp th, .cmp td { padding: 10px 6px; }
+    .cmp th:first-child, .cmp td:first-child { padding-left: 12px; }
+    .cmp th:not(:first-child), .cmp td:not(:first-child) { width: 58px; }
+    .cmp thead th { font-size: 13px; line-height: 1.2; }
+    .cmp thead th span { display: block; font-size: 10px !important; margin-top: 2px; }
+  }
 
   .demo-cards { display: grid; gap: 16px; }
   @media (min-width: 900px) { .demo-cards { grid-template-columns: 1fr 1fr; } }
